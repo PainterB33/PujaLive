@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "phase/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    name: Backend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if backend package.json exists
+        id: check_backend
+        run: |
+          if [ -f backend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check_backend.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm ci
+
+      - name: Lint
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm run typecheck
+
+      - name: Run tests
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm test
+
+      - name: Build
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm run build
+
+      - name: Audit dependencies
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: npm audit --audit-level=critical || true
+
+      - name: Skip notice (skeleton phase)
+        if: steps.check_backend.outputs.exists == 'false'
+        run: echo "backend/package.json not created yet; skipping backend checks."
+
+  frontend:
+    name: Frontend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if frontend package.json exists
+        id: check_frontend
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check_frontend.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run tests
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm test
+
+      - name: Build
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run build
+
+      - name: Audit dependencies
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm audit --audit-level=critical || true
+
+      - name: Skip notice (skeleton phase)
+        if: steps.check_frontend.outputs.exists == 'false'
+        run: echo "frontend/package.json not created yet; skipping frontend checks."

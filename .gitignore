@@ -1,0 +1,36 @@
+# Environment variables & secrets (never commit real .env files)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+backend/dist/
+frontend/dist/
+frontend/.angular/
+
+# Local photo uploads & temporary files
+uploads/
+backend/uploads/
+tmp/
+
+# Logs, coverage & test artifacts
+logs/
+*.log
+npm-debug.log*
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
