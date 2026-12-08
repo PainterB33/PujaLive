@@ -1,7 +1,10 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
+import fastifyStatic from "@fastify/static";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -17,6 +20,13 @@ export interface AppDependencies {
   checkDb?: () => Promise<boolean>;
   onClose?: () => Promise<void>;
   healthStreamIntervalMs?: number;
+  /** Directory containing the built Angular app. Defaults to `<app>/public` next to `dist`. */
+  spaRoot?: string;
+}
+
+/** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
+export function resolveDefaultSpaRoot(): string {
+  return path.resolve(import.meta.dirname, "../../../public");
 }
 
 function resolvePublicApiOrigin(publicApiBaseUrl: string): string | null {
@@ -138,6 +148,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   registerTemporaryHealthStream(app, deps.healthStreamIntervalMs);
 
+  await registerSpa(app, deps.spaRoot ?? resolveDefaultSpaRoot());
+
   app.addHook("onClose", async () => {
     if (deps.onClose) {
       await deps.onClose();
@@ -145,4 +157,24 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
 
   return app;
+}
+
+async function registerSpa(app: FastifyInstance, spaRoot: string): Promise<void> {
+  if (!existsSync(path.join(spaRoot, "index.html"))) {
+    return;
+  }
+
+  await app.register(fastifyStatic, {
+    root: spaRoot,
+    prefix: "/",
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    const urlPath = request.url.split("?")[0] ?? request.url;
+    const isRead = request.method === "GET" || request.method === "HEAD";
+    if (!isRead || urlPath.startsWith("/api")) {
+      return reply.code(404).send({ error: { code: ERROR_CODES.NOT_FOUND } });
+    }
+    return reply.sendFile("index.html");
+  });
 }
