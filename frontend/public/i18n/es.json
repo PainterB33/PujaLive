@@ -1,0 +1,47 @@
+{
+  "app": {
+    "title": "PujaLive",
+    "subtitle": "Subastas en tiempo real",
+    "phaseBadge": "Fase 0 · Verificación de plataforma"
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "Inglés"
+  },
+  "health": {
+    "title": "Estado del servicio",
+    "refresh": "Actualizar",
+    "loading": "Consultando salud del backend...",
+    "statusLabel": "API",
+    "dbLabel": "Base de datos",
+    "serverTimeLabel": "Hora del servidor",
+    "apiBaseLabel": "Base API",
+    "states": {
+      "ok": "Operativo",
+      "degraded": "Degradado",
+      "up": "Conectada",
+      "down": "Desconectada"
+    }
+  },
+  "stream": {
+    "title": "Flujo SSE en tiempo real",
+    "connectionLabel": "Conexión",
+    "eventsLabel": "Eventos recibidos",
+    "lastSeqLabel": "Última secuencia",
+    "lastEventTimeLabel": "Último pulso",
+    "waiting": "Esperando eventos...",
+    "states": {
+      "connecting": "Conectando...",
+      "connected": "En vivo",
+      "reconnecting": "Reconectando...",
+      "disconnected": "Desconectado"
+    }
+  },
+  "errors": {
+    "HEALTH_FETCH_FAILED": "No fue posible consultar el estado del servidor.",
+    "VALIDATION_ERROR": "Los datos enviados no son válidos.",
+    "FORBIDDEN_ORIGIN": "Origen de petición no autorizado.",
+    "INTERNAL_ERROR": "Error interno del servidor."
+  }
+}

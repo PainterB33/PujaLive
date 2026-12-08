@@ -1,1 +1,191 @@
 # PujaLive
+
+A real-time penny-auction ("puja") platform: users publish items, others bid in
+live rooms over Server-Sent Events, the highest bidder wins and pays a small
+entry fee. Built as a portfolio project — **zero real money**, Stripe sandbox
+only.
+
+- **Live demo:** https://pujalive.onrender.com
+- **Docs:** [Architecture](docs/) · [ADRs](docs/adr) · [Evidence](docs/evidence)
+- **License:** [MIT](LICENSE)
+
+> Status: **Phase F0 (skeleton)** — infrastructure deployed end-to-end. Auth,
+> auctions, bidding and payments arrive in later phases.
+
+## Features
+
+Implemented in F0:
+
+- Same-origin deployment: one Docker image serves the REST API **and** the
+  Angular SPA (API under `/api`, SPA fallback to `index.html`).
+- `GET /api/health` → `{ status, db, time }` (used as the Render health check).
+- `GET /config.json` → runtime frontend config (`apiBaseUrl`), no build-time
+  URLs.
+- Temporary SSE stream `GET /api/health/stream` proving encrypted real-time
+  connectivity (replaced by the live auction hub in F3).
+- Database sessions-ready schema foundation: Drizzle + versioned SQL
+  migrations applied at boot under a Postgres advisory lock.
+- i18n infrastructure: Transloco with `es`/`en` and a runtime language switch.
+- Security baseline: Helmet CSP, whitelist CORS with credentials, `Origin`
+  check on mutating methods (CSRF defense), Zod-validated env that fails fast.
+
+Known limits (free tiers): Render sleeps the service after ~15 min idle
+(cold start up to ~1 min), Neon scales to zero after ~5 min, local photo
+storage is ephemeral on Render (Cloudinary arrives in F1).
+
+## Tech stack
+
+| Layer             | Technology                                                       | Version        | Used for                                | Why                                                      |
+| ----------------- | ---------------------------------------------------------------- | -------------- | --------------------------------------- | -------------------------------------------------------- |
+| Language          | TypeScript (strict) on Node.js                                   | TS 6 / Node 26 | Backend + build tooling                 | Type safety end-to-end, single runtime                   |
+| Backend framework | Fastify                                                          | 5.12           | HTTP API, SSE, static SPA               | Fast, schema-first, great TS support                     |
+| Validation        | Zod + fastify-type-provider-zod                                  | 4.6 / 7.0      | Request payloads, env vars              | One schema language for inputs and config                |
+| Database          | PostgreSQL                                                       | 17             | System of record                        | Relational data, row locks, `timestamptz`                |
+| ORM / migrations  | Drizzle ORM + drizzle-kit                                        | 0.45 / 0.31    | Typed queries, versioned SQL migrations | SQL-first, explicit migrations, light runtime            |
+| DB driver         | `pg`                                                             | 8.23           | Postgres connectivity                   | Standard, supports `SELECT … FOR UPDATE`                 |
+| Frontend          | Angular (standalone + signals)                                   | 21             | SPA                                     | Enterprise-grade, signals simplify state                 |
+| i18n              | Transloco                                                        | 8.4            | es/en runtime switching                 | HTTP-loaded translations, no rebuild                     |
+| Realtime          | SSE (`EventSource`)                                              | native         | Live updates                            | One-directional push fits auction feeds; simpler than WS |
+| Security HTTP     | @fastify/helmet, @fastify/cors, @fastify/cookie, @fastify/static | —              | Headers, CORS, cookies, SPA             | Battle-tested Fastify plugins                            |
+| Auth              | DB sessions + argon2id _(F1)_                                    | —              | Login, sessions                         | Opaque server-side sessions, no JWT                      |
+| Photos            | sharp + file-type + Cloudinary _(F1)_                            | —              | Upload validation/storage               | Free tier, survives redeploys                            |
+| Payments          | Stripe Checkout sandbox _(F5)_                                   | —              | Entry-fee payments                      | Hosted checkout = card data never touches us             |
+| Email             | Brevo REST API _(F4)_                                            | —              | Transactional mail                      | Free tier, HTTPS-only (Render blocks SMTP)               |
+| Tests             | Vitest + Testcontainers _(F2+)_                                  | 5.1            | Unit/integration tests                  | Fast, real Postgres via containers                       |
+| E2E               | Playwright _(F6)_                                                | —              | One browser test                        | Real browser verification                                |
+| Quality           | ESLint + Prettier + `tsc --noEmit`                               | —              | Lint/format/typecheck                   | CI-enforced                                              |
+| Containers        | Docker multi-stage + Compose                                     | —              | Same image local & cloud                | Non-root final image, `compose up` runs all              |
+| CI                | GitHub Actions + Dependabot + gitleaks                           | —              | Lint, typecheck, tests, build, secrets  | Every commit verified, secrets scanned                   |
+| Deploy            | Render (Docker web service)                                      | free           | Hosts API + SPA                         | Single origin avoids Safari cookie issues                |
+| DB cloud          | Neon                                                             | free           | Managed Postgres                        | Free Postgres that doesn't expire (Render's does)        |
+| Object storage    | Cloudinary _(F1)_                                                | free           | Auction photos                          | Free tier ≈ 25 credits/month                             |
+| Email cloud       | Brevo _(F4)_                                                     | free           | Transactional email                     | ≈ 300 emails/day free                                    |
+| Payments cloud    | Stripe _(F5)_                                                    | test mode      | Sandbox payments                        | No real money, full flow testable                        |
+
+## Architecture & patterns
+
+Light hexagonal architecture (`domain` → `application` → `infrastructure`),
+enforced by `backend/test/architecture.test.ts` in CI.
+
+| Pattern                            | Where it lives                                           | Why                                                |
+| ---------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| Hexagonal (ports & adapters)       | `backend/src/{domain,application,infrastructure}`        | Business rules isolated from frameworks/IO         |
+| Composition root / manual DI       | `backend/src/main.ts`                                    | Explicit wiring, easy fakes in tests               |
+| Use cases / application services   | `backend/src/application/` _(F1+)_                       | One class per user action                          |
+| Repository                         | `backend/src/infrastructure/db/`                         | Data access behind functions receiving a tx        |
+| Adapter (external providers)       | `backend/src/infrastructure/{payments,email,photos,sse}` | Stripe/Brevo/Cloudinary/SSE hub swappable          |
+| Pure domain + value objects        | `backend/src/domain/` (`Money` in F1)                    | Rules RN-xx testable without IO                    |
+| Config by environment (12-factor)  | `backend/src/config/env.ts`                              | Same artifact runs anywhere; fails fast on bad env |
+| Test doubles (fakes)               | `backend/test/`, fake adapters                           | Deterministic tests, no network                    |
+| SSE pub/sub hub                    | `backend/src/infrastructure/sse/` _(F3)_                 | Fan-out live events to connected clients           |
+| Domain events after commit         | `backend/src/application/` _(F2+)_                       | Clients never see uncommitted state                |
+| Idempotency by event id            | payments webhook _(F5)_                                  | Stripe retries can't double-credit                 |
+| Derived state + idempotent sweeper | auction lifecycle _(F2+)_                                | Server that sleeps still ends auctions correctly   |
+| Pessimistic row locking            | `SELECT … FOR UPDATE` in bids _(F2)_                     | Simultaneous bids serialize safely                 |
+
+## Project structure
+
+```
+backend/
+  src/
+    domain/               # Pure rules, error codes (no IO/framework imports)
+    application/          # Use cases + ports (empty until F1)
+    infrastructure/
+      config/env.ts       # Zod env validation — fails fast with clear messages
+      db/                 # Drizzle schema, client, advisory-locked migrator
+      http/               # Fastify app: security, CORS, origin check, SPA, health
+      sse/ photos/ payments/ email/ clock/   # Adapters (arrive in later phases)
+    main.ts               # Composition root: migrations → db → app → listen
+  drizzle/                # Versioned SQL migrations
+  test/                   # Vitest: unit, integration, architecture rules
+frontend/
+  src/app/
+    core/config/          # Runtime config loader (fetches /config.json)
+    core/http/            # API client + credentials interceptor
+    core/i18n/            # Transloco setup + language service (es/en)
+    core/sse/             # Temporary health-stream demo (replaced in F3)
+Dockerfile                # Multi-stage: build front+back → non-root runtime
+docker-compose.yml       # Postgres 17 + app, one command runs everything
+.github/workflows/ci.yml  # lint, typecheck, tests, builds, gitleaks
+.github/dependabot.yml    # Weekly dependency updates (14-day cooldown)
+docs/adr/ docs/evidence/  # Architecture decisions & measured results
+```
+
+## Running it
+
+Prerequisites: Docker Desktop (or Docker + Compose plugin).
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:3000 — the Angular app loads, shows API health, and
+streams SSE ticks. `docker compose down` stops it (`down -v` also wipes the DB).
+
+Without Docker: copy `.env.example` to `.env`, point `DATABASE_URL` at any
+Postgres, then `npm --prefix backend run dev` (API on :3000; it also serves a
+previously built SPA if `backend/public/index.html` exists). Demo users / seed
+script arrive in F5 (`backend/scripts/seed`).
+
+## Configuration
+
+All variables are documented in [.env.example](.env.example). Required in
+production: `NODE_ENV`, `DATABASE_URL`, `APP_BASE_URL`, `PAYMENT_PROVIDER`,
+`EMAIL_PROVIDER`, `PHOTO_STORAGE`, `COOKIE_SECURE=true`. Highlights:
+
+| Variable                                  | Required  | Purpose                                                                  |
+| ----------------------------------------- | --------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL` / `MIGRATION_DATABASE_URL` | yes / no  | App pool (Neon pooled) / direct URL for migrations                       |
+| `APP_BASE_URL`                            | yes       | Public URL — drives Origin checks, email/payment links                   |
+| `CORS_ALLOWED_ORIGINS`                    | no        | Comma-separated whitelist; empty = same-origin only                      |
+| `PUBLIC_API_BASE_URL`                     | no        | API base for the front via `/config.json`; empty = `/api`                |
+| `COOKIE_SECURE` / `COOKIE_SAMESITE`       | prod / no | `none` requires `Secure=true` or boot fails                              |
+| `PAYMENT_PROVIDER`                        | yes       | `stripe` / `wompi` / `fake` (`fake` needs `ALLOW_FAKE_PAYMENTS` in prod) |
+| `PHOTO_STORAGE`                           | yes       | `cloudinary` / `local` (+ `LOCAL_UPLOAD_DIR` or `CLOUDINARY_URL`)        |
+| `EMAIL_PROVIDER`                          | yes       | `brevo` / `console`                                                      |
+| `TRUST_PROXY`                             | no        | `true` behind Render's proxy for real client IPs                         |
+
+Invalid combos (missing var, `SameSite=none` without `Secure`, fake payments in
+prod…) make the server **refuse to boot** with a message naming the variable.
+
+## Tests
+
+```bash
+cd backend && npm test      # Vitest: env validation, CORS, health, SPA, migrations (Testcontainers)
+cd frontend && npm test     # Vitest via Angular builder
+npm run lint && npm run typecheck   # both packages, enforced in CI
+```
+
+Current coverage: env-var validation edge cases, CORS whitelist + preflight +
+Origin-check CSRF guard, health endpoint, SSE stream, SPA static hosting +
+fallback, Drizzle migrations on a real Postgres container, hexagonal
+dependency rules. The 50-simultaneous-bids load test and latency chart arrive
+in F2/F3 (`docs/evidence/`).
+
+## Deployment
+
+- **Compute:** Render free web service (Docker), branch `phase/f0-skeleton`,
+  health check `/api/health`. Live at https://pujalive.onrender.com.
+- **Database:** Neon free Postgres — pooled URL in `DATABASE_URL`, direct URL
+  in `MIGRATION_DATABASE_URL` (advisory locks don't survive PgBouncer).
+- **Env:** see the Render dashboard env group; key prod values:
+  `NODE_ENV=production`, `TRUST_PROXY=true`, `COOKIE_SECURE=true`,
+  `APP_BASE_URL=https://pujalive.onrender.com`, same-origin defaults elsewhere.
+
+Free-tier caveats: service sleeps after ~15 min idle (first hit takes up to
+~1 min), ephemeral disk (photos move to Cloudinary in F1), Neon cold queries
+after ~5 min idle. Measured metrics: [docs/evidence/f0-deployment-metrics.md](docs/evidence/f0-deployment-metrics.md).
+
+## Security
+
+- Opaque DB sessions in HttpOnly cookies (argon2id password hashing in F1) — no JWT.
+- Helmet CSP (`default-src 'self'`, no plugins), CORS whitelist with credentials.
+- `Origin`/`Referer` check on every mutating request → 403 `FORBIDDEN_ORIGIN`.
+- Zod validation on all inputs; Postgres parameterized queries via Drizzle.
+- Card data never touches our servers (Stripe hosted Checkout, F5).
+- Secrets scanning with gitleaks in CI; `.env*` gitignored; public repo rules.
+
+## License & attribution
+
+[MIT](LICENSE) © PujaLive contributors. Built with Angular, Fastify, Drizzle,
+PostgreSQL/Neon, Render, Transloco and Vitest.
