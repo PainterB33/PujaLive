@@ -1,0 +1,47 @@
+{
+  "app": {
+    "title": "PujaLive",
+    "subtitle": "Real-time auctions",
+    "phaseBadge": "Phase 0 · Platform check"
+  },
+  "language": {
+    "label": "Language",
+    "es": "Spanish",
+    "en": "English"
+  },
+  "health": {
+    "title": "Service health",
+    "refresh": "Refresh",
+    "loading": "Checking backend health...",
+    "statusLabel": "API",
+    "dbLabel": "Database",
+    "serverTimeLabel": "Server time",
+    "apiBaseLabel": "API base",
+    "states": {
+      "ok": "Operational",
+      "degraded": "Degraded",
+      "up": "Connected",
+      "down": "Disconnected"
+    }
+  },
+  "stream": {
+    "title": "Real-time SSE stream",
+    "connectionLabel": "Connection",
+    "eventsLabel": "Events received",
+    "lastSeqLabel": "Last sequence",
+    "lastEventTimeLabel": "Last pulse",
+    "waiting": "Waiting for events...",
+    "states": {
+      "connecting": "Connecting...",
+      "connected": "Live",
+      "reconnecting": "Reconnecting...",
+      "disconnected": "Disconnected"
+    }
+  },
+  "errors": {
+    "HEALTH_FETCH_FAILED": "Could not reach the backend health endpoint.",
+    "VALIDATION_ERROR": "The submitted data is invalid.",
+    "FORBIDDEN_ORIGIN": "Request origin is not authorized.",
+    "INTERNAL_ERROR": "Internal server error."
+  }
+}

@@ -9,12 +9,14 @@ import {
 } from "fastify-type-provider-zod";
 import type { EnvConfig } from "../../config/env.js";
 import { ERROR_CODES } from "../../domain/errors.js";
+import { registerTemporaryHealthStream } from "./health-stream.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
 export interface AppDependencies {
   env: EnvConfig;
   checkDb?: () => Promise<boolean>;
   onClose?: () => Promise<void>;
+  healthStreamIntervalMs?: number;
 }
 
 function resolvePublicApiOrigin(publicApiBaseUrl: string): string | null {
@@ -133,6 +135,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       time: new Date().toISOString(),
     };
   });
+
+  registerTemporaryHealthStream(app, deps.healthStreamIntervalMs);
 
   app.addHook("onClose", async () => {
     if (deps.onClose) {
