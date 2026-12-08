@@ -3,7 +3,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testconta
 import { parseEnv } from "../src/config/env.js";
 import { createDb } from "../src/infrastructure/db/client.js";
 import { runMigrations } from "../src/infrastructure/db/migrate.js";
-import { users } from "../src/infrastructure/db/schema.js";
+import { auctions, sessions, users } from "../src/infrastructure/db/schema.js";
 import { buildApp } from "../src/infrastructure/http/app.js";
 
 describe("Database migrations and Postgres connectivity", () => {
@@ -59,6 +59,97 @@ describe("Database migrations and Postgres connectivity", () => {
           email: "other@example.com",
         }),
       ).rejects.toThrow();
+    } finally {
+      await conn.close();
+    }
+  });
+
+  it("creates sessions and auctions with their constraints", async () => {
+    const conn = createDb(connectionUri);
+    try {
+      const [seller] = await conn.db
+        .insert(users)
+        .values({
+          name: "Seller",
+          alias: "seller-2001",
+          email: "seller@example.com",
+        })
+        .returning();
+      if (!seller) throw new Error("seller insert failed");
+
+      const startsAt = new Date(Date.now() + 60_000);
+      const [auction] = await conn.db
+        .insert(auctions)
+        .values({
+          sellerId: seller.id,
+          title: "Mechanical keyboard",
+          description: "Hot-swap, RGB",
+          category: "electronics",
+          photoUrl: "/uploads/keyboard.webp",
+          startingPrice: 50_000,
+          minIncrement: 5_000,
+          startsAt,
+          durationSeconds: 300,
+          closesAt: new Date(startsAt.getTime() + 300_000),
+        })
+        .returning();
+      expect(auction?.status).toBe("scheduled");
+      expect(auction?.bidCount).toBe(0);
+
+      // Invalid status violates auctions_status_check
+      await expect(
+        conn.db.insert(auctions).values({
+          sellerId: seller.id,
+          title: "Bad status",
+          description: "x",
+          category: "other",
+          photoUrl: "/uploads/x.webp",
+          startingPrice: 50_000,
+          minIncrement: 5_000,
+          startsAt,
+          durationSeconds: 300,
+          closesAt: new Date(startsAt.getTime() + 300_000),
+          status: "bogus",
+        }),
+      ).rejects.toThrow();
+
+      // Price below RN-10 minimum violates auctions_starting_price_check
+      await expect(
+        conn.db.insert(auctions).values({
+          sellerId: seller.id,
+          title: "Cheap",
+          description: "x",
+          category: "other",
+          photoUrl: "/uploads/x.webp",
+          startingPrice: 100,
+          minIncrement: 5_000,
+          startsAt,
+          durationSeconds: 300,
+          closesAt: new Date(startsAt.getTime() + 300_000),
+        }),
+      ).rejects.toThrow();
+
+      const expiresAt = new Date(Date.now() + 7 * 24 * 3600_000);
+      await conn.db.insert(sessions).values({
+        userId: seller.id,
+        tokenHash: "a".repeat(64),
+        expiresAt,
+      });
+
+      // Duplicate token_hash violates sessions_token_hash_unique
+      await expect(
+        conn.db.insert(sessions).values({
+          userId: seller.id,
+          tokenHash: "a".repeat(64),
+          expiresAt,
+        }),
+      ).rejects.toThrow();
+
+      // Title trigram index exists for ILIKE search (guide §6)
+      const { rows } = await conn.pool.query<{ indexname: string }>(
+        "SELECT indexname FROM pg_indexes WHERE tablename = 'auctions'",
+      );
+      expect(rows.map((r) => r.indexname)).toContain("auctions_title_trgm_idx");
     } finally {
       await conn.close();
     }
