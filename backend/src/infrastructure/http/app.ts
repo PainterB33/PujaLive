@@ -14,6 +14,7 @@ import { createOriginCheckHook } from "./origin-check.js";
 export interface AppDependencies {
   env: EnvConfig;
   checkDb?: () => Promise<boolean>;
+  onClose?: () => Promise<void>;
 }
 
 function resolvePublicApiOrigin(publicApiBaseUrl: string): string | null {
@@ -131,6 +132,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       db: dbUp ? "up" : "down",
       time: new Date().toISOString(),
     };
+  });
+
+  app.addHook("onClose", async () => {
+    if (deps.onClose) {
+      await deps.onClose();
+    }
   });
 
   return app;
