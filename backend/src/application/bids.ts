@@ -2,7 +2,7 @@ import { effectiveStatus, type AuctionStatus } from "../domain/auction.js";
 import { placeBid, type BiddableAuction } from "../domain/bid.js";
 import { ERROR_CODES, type ErrorCode } from "../domain/errors.js";
 import { UseCaseError } from "./errors.js";
-import type { AuctionEvent, Clock, EventPublisher } from "./ports.js";
+import type { AppLogger, AuctionEvent, Clock, EventPublisher } from "./ports.js";
 
 /**
  * PlaceBid use case (§5.1, RN-02..RN-07, RN-10; RF-006, RNF-006, RNF-015).
@@ -82,6 +82,8 @@ export interface BidServiceDeps {
   events: EventPublisher;
   /** Provider recorded on payments created at closing (e.g. env.PAYMENT_PROVIDER). */
   paymentProvider: string;
+  /** RNF-015: every bid attempt leaves a record with ids, result and code. */
+  logger?: AppLogger;
 }
 
 export class BidService {
@@ -91,78 +93,90 @@ export class BidService {
     // Events collected inside the transaction, published only after commit.
     const pendingEvents: AuctionEvent[] = [];
 
-    const outcome = await this.deps.bids.withLockedAuction(auctionId, async (tx) => {
-      const now = this.deps.clock.now();
-      const nowMs = now.getTime();
-      const auction = tx.auction;
-      const status: AuctionStatus = effectiveStatus(auction, nowMs);
+    let outcome: TxOutcome;
+    try {
+      outcome = await this.deps.bids.withLockedAuction(auctionId, async (tx) => {
+        const now = this.deps.clock.now();
+        const nowMs = now.getTime();
+        const auction = tx.auction;
+        const status: AuctionStatus = effectiveStatus(auction, nowMs);
 
-      // §5.1 step 3: already closed → finalize (commits) and reject late bids.
-      if (status === "ended") {
-        const { winnerId, finalized } = await tx.finalizeEnded(this.deps.paymentProvider);
-        if (finalized) {
+        // §5.1 step 3: already closed → finalize (commits) and reject late bids.
+        if (status === "ended") {
+          const { winnerId, finalized } = await tx.finalizeEnded(this.deps.paymentProvider);
+          if (finalized) {
+            pendingEvents.push({
+              type: "status",
+              auctionId,
+              data: { status: "ended", winnerId },
+            });
+          }
+          return {
+            kind: "rejected",
+            code: ERROR_CODES.BID_TOO_LATE,
+          } satisfies TxOutcome;
+        }
+
+        // §5.1 step 3: should be live but still stored as scheduled → materialize.
+        if (status === "live" && auction.status === "scheduled") {
+          await tx.markLive();
           pendingEvents.push({
             type: "status",
             auctionId,
-            data: { status: "ended", winnerId },
+            data: { status: "live" },
           });
         }
-        return {
-          kind: "rejected",
-          code: ERROR_CODES.BID_TOO_LATE,
-        } satisfies TxOutcome;
-      }
 
-      // §5.1 step 3: should be live but still stored as scheduled → materialize.
-      if (status === "live" && auction.status === "scheduled") {
-        await tx.markLive();
-        pendingEvents.push({
-          type: "status",
-          auctionId,
-          data: { status: "live" },
-        });
-      }
+        // §5.1 step 4: pure domain decides (RN-02, 03, 04, 06, 10).
+        const decision = placeBid(auction, bidderId, amount, nowMs);
+        if (!decision.ok) {
+          return {
+            kind: "rejected",
+            code: decision.code,
+            params: decision.params,
+          } satisfies TxOutcome;
+        }
 
-      // §5.1 step 4: pure domain decides (RN-02, 03, 04, 06, 10).
-      const decision = placeBid(auction, bidderId, amount, nowMs);
-      if (!decision.ok) {
-        return {
-          kind: "rejected",
-          code: decision.code,
-          params: decision.params,
-        } satisfies TxOutcome;
-      }
-
-      // §5.1 step 5: insert with contiguous seq and update the auction row.
-      const seq = auction.bidCount + 1;
-      const bid = await tx.insertBid({ bidderId, amount, seq });
-      await tx.applyAcceptedBid({
-        bidderId,
-        newPrice: decision.newPrice,
-        newClosesAt: new Date(decision.newClosesAt),
-      });
-
-      pendingEvents.push({
-        type: "bid",
-        auctionId,
-        data: {
-          bidId: bid.id,
+        // §5.1 step 5: insert with contiguous seq and update the auction row.
+        const seq = auction.bidCount + 1;
+        const bid = await tx.insertBid({ bidderId, amount, seq });
+        await tx.applyAcceptedBid({
           bidderId,
-          amount,
-          seq,
-          currentPrice: decision.newPrice,
-          closesAt: new Date(decision.newClosesAt).toISOString(),
-        },
-      });
+          newPrice: decision.newPrice,
+          newClosesAt: new Date(decision.newClosesAt),
+        });
 
-      return {
-        kind: "accepted",
-        bidId: bid.id,
-        seq,
-        newPrice: decision.newPrice,
-        newClosesAt: decision.newClosesAt,
-      } satisfies TxOutcome;
-    });
+        pendingEvents.push({
+          type: "bid",
+          auctionId,
+          data: {
+            bidId: bid.id,
+            bidderId,
+            amount,
+            seq,
+            currentPrice: decision.newPrice,
+            closesAt: new Date(decision.newClosesAt).toISOString(),
+          },
+        });
+
+        return {
+          kind: "accepted",
+          bidId: bid.id,
+          seq,
+          newPrice: decision.newPrice,
+          newClosesAt: decision.newClosesAt,
+        } satisfies TxOutcome;
+      });
+    } catch (err) {
+      // RNF-015: hard rejections (NOT_FOUND, AUCTION_BUSY) are logged too.
+      if (err instanceof UseCaseError) {
+        this.deps.logger?.warn(
+          { event: "bid.rejected", auctionId, bidderId, amount, code: err.code },
+          "bid rejected",
+        );
+      }
+      throw err;
+    }
 
     // §5.1 step 6: publish AFTER commit, never inside the transaction.
     for (const event of pendingEvents) {
@@ -170,8 +184,32 @@ export class BidService {
     }
 
     if (outcome.kind === "rejected") {
+      this.deps.logger?.warn(
+        {
+          event: "bid.rejected",
+          auctionId,
+          bidderId,
+          amount,
+          code: outcome.code,
+          params: outcome.params,
+        },
+        "bid rejected",
+      );
       throw new UseCaseError(outcome.code, 409, undefined, outcome.params);
     }
+
+    this.deps.logger?.info(
+      {
+        event: "bid.accepted",
+        auctionId,
+        bidderId,
+        bidId: outcome.bidId,
+        seq: outcome.seq,
+        amount,
+        currentPrice: outcome.newPrice,
+      },
+      "bid accepted",
+    );
 
     return {
       bidId: outcome.bidId,

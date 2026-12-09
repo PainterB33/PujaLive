@@ -67,6 +67,12 @@ async function start(): Promise<void> {
     clock,
     events,
     paymentProvider: env.PAYMENT_PROVIDER,
+    // Delegates to the Fastify/pino logger; `app` exists before any bid runs.
+    logger: {
+      info: (fields, message) => app.log.info(fields, message),
+      warn: (fields, message) => app.log.warn(fields, message),
+      error: (fields, message) => app.log.error(fields, message),
+    },
   });
 
   const app = await buildApp({

@@ -54,3 +54,14 @@ export interface AuctionEvent {
 export interface EventPublisher {
   publish(event: AuctionEvent): void;
 }
+
+/**
+ * Minimal structured logger port (§5.6). The Fastify/pino logger satisfies
+ * it; callers must only pass ids, codes and non-sensitive fields — never
+ * passwords, tokens, cookies or e-mails (RNF-015).
+ */
+export interface AppLogger {
+  info(fields: Record<string, unknown>, message: string): void;
+  warn(fields: Record<string, unknown>, message: string): void;
+  error(fields: Record<string, unknown>, message: string): void;
+}

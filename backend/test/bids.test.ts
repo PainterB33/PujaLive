@@ -265,4 +265,90 @@ describe("PlaceBid use case (§5.1, RN-02..RN-07, RN-10)", () => {
       ERROR_CODES.NOT_FOUND,
     );
   });
+
+  describe("bid records (RNF-015)", () => {
+    function fakeLogger() {
+      const entries: { level: string; fields: Record<string, unknown>; message: string }[] = [];
+      return {
+        entries,
+        logger: {
+          info: (fields: Record<string, unknown>, message: string) =>
+            entries.push({ level: "info", fields, message }),
+          warn: (fields: Record<string, unknown>, message: string) =>
+            entries.push({ level: "warn", fields, message }),
+          error: (fields: Record<string, unknown>, message: string) =>
+            entries.push({ level: "error", fields, message }),
+        },
+      };
+    }
+
+    function loggedService(logger: ReturnType<typeof fakeLogger>["logger"]) {
+      return new BidService({
+        bids: createBidRepository(conn.db),
+        clock,
+        events: new CollectingEventPublisher(),
+        paymentProvider: "fake",
+        logger,
+      });
+    }
+
+    it("logs bid.accepted with ids and no sensitive fields", async () => {
+      const { logger, entries } = fakeLogger();
+      const service = loggedService(logger);
+      const seller = await makeUser();
+      const bidder = await makeUser();
+      const auctionId = await makeAuction(seller);
+
+      const accepted = await service.placeBid(bidder, auctionId, 50_000);
+
+      const record = entries.find((e) => e.fields.event === "bid.accepted");
+      expect(record?.level).toBe("info");
+      expect(record?.fields).toMatchObject({
+        auctionId,
+        bidderId: bidder,
+        bidId: accepted.bidId,
+        seq: 1,
+        amount: 50_000,
+      });
+      // RNF-015: ids, result and reason only — never secrets or personal data.
+      for (const key of Object.keys(record?.fields ?? {})) {
+        expect(["password", "token", "cookie", "email", "authorization"]).not.toContain(key);
+      }
+    });
+
+    it("logs bid.rejected with the reason code for domain rejections", async () => {
+      const { logger, entries } = fakeLogger();
+      const service = loggedService(logger);
+      const seller = await makeUser();
+      const auctionId = await makeAuction(seller);
+
+      await expectUseCaseError(service.placeBid(seller, auctionId, 50_000), ERROR_CODES.BID_SELF);
+
+      const record = entries.find((e) => e.fields.event === "bid.rejected");
+      expect(record?.level).toBe("warn");
+      expect(record?.fields).toMatchObject({
+        auctionId,
+        bidderId: seller,
+        amount: 50_000,
+        code: ERROR_CODES.BID_SELF,
+      });
+    });
+
+    it("logs bid.rejected for hard failures like NOT_FOUND", async () => {
+      const { logger, entries } = fakeLogger();
+      const service = loggedService(logger);
+      const bidder = await makeUser();
+
+      await expectUseCaseError(
+        service.placeBid(bidder, crypto.randomUUID(), 50_000),
+        ERROR_CODES.NOT_FOUND,
+      );
+
+      const record = entries.find((e) => e.fields.event === "bid.rejected");
+      expect(record?.fields).toMatchObject({
+        bidderId: bidder,
+        code: ERROR_CODES.NOT_FOUND,
+      });
+    });
+  });
 });
