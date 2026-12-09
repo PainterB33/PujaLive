@@ -1,3 +1,4 @@
+import type { FieldError } from "./errors.js";
 import { MAX_COP_AMOUNT, MIN_COP_AMOUNT } from "./money.js";
 
 /**
@@ -76,11 +77,7 @@ export interface CreateAuctionInput {
   durationSeconds: number;
 }
 
-export interface AuctionFieldError {
-  /** Field name as sent by the client (snake_case, matches the DB columns). */
-  field: string;
-  params?: Record<string, string | number | boolean>;
-}
+export type AuctionFieldError = FieldError;
 
 export interface ValidatedCreateAuction {
   title: string;

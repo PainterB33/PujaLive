@@ -10,8 +10,11 @@ import {
   validatorCompiler,
   hasZodFastifySchemaValidationErrors,
 } from "fastify-type-provider-zod";
+import { AuthError, type AuthService } from "../../application/auth.js";
 import type { EnvConfig } from "../../config/env.js";
-import { ERROR_CODES } from "../../domain/errors.js";
+import { ERROR_CODES, isErrorCode } from "../../domain/errors.js";
+import { registerAuthRoutes } from "./auth-routes.js";
+import { registerRateLimit } from "./rate-limit.js";
 import { registerTemporaryHealthStream } from "./health-stream.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
@@ -22,6 +25,8 @@ export interface AppDependencies {
   healthStreamIntervalMs?: number;
   /** Directory containing the built Angular app. Defaults to `<app>/public` next to `dist`. */
   spaRoot?: string;
+  /** Auth use-case service; when provided, /api/auth/* routes are registered. */
+  auth?: AuthService;
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -96,7 +101,23 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   app.addHook("onRequest", createOriginCheckHook(env));
 
+  await registerRateLimit(app);
+
+  if (deps.auth) {
+    registerAuthRoutes(app, { auth: deps.auth, env });
+  }
+
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof AuthError) {
+      void reply.code(error.statusCode).send({
+        error: {
+          code: error.code,
+          ...(error.field ? { field: error.field } : {}),
+        },
+      });
+      return;
+    }
+
     if (hasZodFastifySchemaValidationErrors(error)) {
       const firstIssue = error.validation[0];
       const field = firstIssue?.instancePath?.replace(/^\//, "");
@@ -115,6 +136,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       void reply.code(500).send({
         error: { code: ERROR_CODES.INTERNAL_ERROR },
       });
+      return;
+    }
+
+    // Errors carrying a domain code (e.g. rate limit) keep their code.
+    if (isErrorCode(error.code)) {
+      void reply.code(statusCode).send({ error: { code: error.code } });
       return;
     }
 

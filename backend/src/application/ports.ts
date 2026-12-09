@@ -1,0 +1,25 @@
+/**
+ * Application ports (§3.2): interfaces implemented by infrastructure adapters.
+ * The application layer depends only on these contracts, never on frameworks
+ * or Node built-ins.
+ */
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  verify(passwordHash: string, password: string): Promise<boolean>;
+}
+
+/** Issues opaque session tokens; only the SHA-256 hash is ever persisted. */
+export interface SessionTokens {
+  issue(): { token: string; tokenHash: string };
+  hash(token: string): string;
+}
+
+export interface RandomSource {
+  /** Uniform integer in [0, maxExclusive). */
+  int(maxExclusive: number): number;
+}
