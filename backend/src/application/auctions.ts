@@ -39,6 +39,8 @@ export interface AuctionRecord {
   createdAt: Date;
   /** Joined from users.alias — public views never expose emails (RNF-010). */
   sellerAlias: string;
+  /** Joined from the winner's alias; null until the auction ends with a winner. */
+  winnerAlias: string | null;
 }
 
 export interface AuctionRepository {
@@ -105,6 +107,7 @@ export interface PublicAuction {
 export interface AuctionDetail extends PublicAuction {
   /** Server clock at response time; the client derives its countdown skew (§5.3). */
   serverNow: string;
+  winnerAlias: string | null;
 }
 
 export interface AuctionListResult {
@@ -255,7 +258,11 @@ export class AuctionService {
     if (!record) {
       throw new UseCaseError(ERROR_CODES.NOT_FOUND, 404);
     }
-    return { ...toPublic(record, nowMs), serverNow: new Date(nowMs).toISOString() };
+    return {
+      ...toPublic(record, nowMs),
+      serverNow: new Date(nowMs).toISOString(),
+      winnerAlias: record.winnerAlias,
+    };
   }
 
   /** RF-004: text/category/status filters with pagination. */

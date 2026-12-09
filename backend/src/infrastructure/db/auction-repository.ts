@@ -1,7 +1,10 @@
 import { and, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { AuctionRepository, AuctionRecord } from "../../application/auctions.js";
 import type { DbInstance } from "./client.js";
 import { auctions, users } from "./schema.js";
+
+const winnerUsers = alias(users, "winner_users");
 
 /** Escape LIKE/ILIKE wildcards so user text is matched literally. */
 function escapeLike(value: string): string {
@@ -23,14 +26,21 @@ const auctionWithSeller = {
   sellerAlias: users.alias,
 };
 
+const auctionWithSellerAndWinner = {
+  ...auctionWithSeller,
+  winnerAlias: winnerUsers.alias,
+};
+
 function toRecord(row: {
   auction: typeof auctions.$inferSelect;
   sellerAlias: string;
+  winnerAlias?: string | null;
 }): AuctionRecord {
   return {
     ...row.auction,
     status: row.auction.status as AuctionRecord["status"],
     sellerAlias: row.sellerAlias,
+    winnerAlias: row.winnerAlias ?? null,
   };
 }
 
@@ -61,9 +71,10 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
 
     async findById(id) {
       const rows = await db
-        .select(auctionWithSeller)
+        .select(auctionWithSellerAndWinner)
         .from(auctions)
         .innerJoin(users, eq(auctions.sellerId, users.id))
+        .leftJoin(winnerUsers, eq(auctions.winnerId, winnerUsers.id))
         .where(eq(auctions.id, id))
         .limit(1);
       return rows[0] ? toRecord(rows[0]) : null;

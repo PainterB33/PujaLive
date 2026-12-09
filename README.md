@@ -31,7 +31,7 @@ Implemented in F0:
 
 Known limits (free tiers): Render sleeps the service after ~15 min idle
 (cold start up to ~1 min), Neon scales to zero after ~5 min, local photo
-storage is ephemeral on Render (Cloudinary arrives in F1).
+storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 
 ## Tech stack
 
@@ -71,13 +71,15 @@ enforced by `backend/test/architecture.test.ts` in CI.
 | ---------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
 | Hexagonal (ports & adapters)       | `backend/src/{domain,application,infrastructure}`        | Business rules isolated from frameworks/IO         |
 | Composition root / manual DI       | `backend/src/main.ts`                                    | Explicit wiring, easy fakes in tests               |
-| Use cases / application services   | `backend/src/application/` _(F1+)_                       | One class per user action                          |
+| Use cases / application services   | `backend/src/application/`                               | One class per user action                          |
 | Repository                         | `backend/src/infrastructure/db/`                         | Data access behind functions receiving a tx        |
 | Adapter (external providers)       | `backend/src/infrastructure/{payments,email,photos,sse}` | Stripe/Brevo/Cloudinary/SSE hub swappable          |
 | Pure domain + value objects        | `backend/src/domain/` (`Money` in F1)                    | Rules RN-xx testable without IO                    |
 | Config by environment (12-factor)  | `backend/src/config/env.ts`                              | Same artifact runs anywhere; fails fast on bad env |
 | Test doubles (fakes)               | `backend/test/`, fake adapters                           | Deterministic tests, no network                    |
 | SSE pub/sub hub                    | `backend/src/infrastructure/sse/` _(F3)_                 | Fan-out live events to connected clients           |
+| Feature folders + signals          | `frontend/src/app/features/`, `core/`                    | Angular standalone, signal-based UI state          |
+| Self-hosted design tokens          | `frontend/src/styles/`                                   | Closed palette/typography, no CDN (CSP `self`)     |
 | Domain events after commit         | `backend/src/application/` _(F2+)_                       | Clients never see uncommitted state                |
 | Idempotency by event id            | payments webhook _(F5)_                                  | Stripe retries can't double-credit                 |
 | Derived state + idempotent sweeper | auction lifecycle _(F2+)_                                | Server that sleeps still ends auctions correctly   |
@@ -89,21 +91,26 @@ enforced by `backend/test/architecture.test.ts` in CI.
 backend/
   src/
     domain/               # Pure rules, error codes (no IO/framework imports)
-    application/          # Use cases + ports (empty until F1)
+    application/          # Use cases + ports (auth, auctions, photos)
     infrastructure/
       config/env.ts       # Zod env validation — fails fast with clear messages
       db/                 # Drizzle schema, client, advisory-locked migrator
-      http/               # Fastify app: security, CORS, origin check, SPA, health
-      sse/ photos/ payments/ email/ clock/   # Adapters (arrive in later phases)
+      http/               # Fastify app: security, CORS, origin check, SPA, routes
+      sse/ photos/ payments/ email/ clock/   # Adapters (payments/email arrive later)
     main.ts               # Composition root: migrations → db → app → listen
   drizzle/                # Versioned SQL migrations
   test/                   # Vitest: unit, integration, architecture rules
 frontend/
   src/app/
+    core/auth/            # Session state (HttpOnly cookie), guard
     core/config/          # Runtime config loader (fetches /config.json)
-    core/http/            # API client + credentials interceptor
+    core/format/          # COP/dates/countdown formatting (es/en)
+    core/http/            # API client + credentials interceptor + error envelope
     core/i18n/            # Transloco setup + language service (es/en)
     core/sse/             # Temporary health-stream demo (replaced in F3)
+    features/
+      auctions/           # List (lot tickets), detail (sala), create/edit form
+      auth/               # Login + register pages
 Dockerfile                # Multi-stage: build front+back → non-root runtime
 docker-compose.yml       # Postgres 17 + app, one command runs everything
 .github/workflows/ci.yml  # lint, typecheck, tests, builds, gitleaks
@@ -119,8 +126,8 @@ Prerequisites: Docker Desktop (or Docker + Compose plugin).
 docker compose up --build
 ```
 
-Then open http://localhost:3000 — the Angular app loads, shows API health, and
-streams SSE ticks. `docker compose down` stops it (`down -v` also wipes the DB).
+Then open http://localhost:3000 — the Angular app loads the auction list. Sign
+up (or use the demo login when enabled) to publish lots. `docker compose down` stops it (`down -v` also wipes the DB).
 
 Without Docker: copy `.env.example` to `.env`, point `DATABASE_URL` at any
 Postgres, then `npm --prefix backend run dev` (API on :3000; it also serves a
@@ -173,12 +180,12 @@ in F2/F3 (`docs/evidence/`).
   `APP_BASE_URL=https://pujalive.onrender.com`, same-origin defaults elsewhere.
 
 Free-tier caveats: service sleeps after ~15 min idle (first hit takes up to
-~1 min), ephemeral disk (photos move to Cloudinary in F1), Neon cold queries
+~1 min), ephemeral disk (use `PHOTO_STORAGE=cloudinary` in production), Neon cold queries
 after ~5 min idle. Measured metrics: [docs/evidence/f0-deployment-metrics.md](docs/evidence/f0-deployment-metrics.md).
 
 ## Security
 
-- Opaque DB sessions in HttpOnly cookies (argon2id password hashing in F1) — no JWT.
+- Opaque DB sessions in HttpOnly cookies (argon2id password hashing) — no JWT.
 - Helmet CSP (`default-src 'self'`, no plugins), CORS whitelist with credentials.
 - `Origin`/`Referer` check on every mutating request → 403 `FORBIDDEN_ORIGIN`.
 - Zod validation on all inputs; Postgres parameterized queries via Drizzle.
