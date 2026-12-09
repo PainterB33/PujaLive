@@ -1,17 +1,20 @@
 import { AuctionService } from "./application/auctions.js";
 import { AuthService } from "./application/auth.js";
+import { StateSweeper } from "./application/sweeper.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
 import { createAuctionRepository } from "./infrastructure/db/auction-repository.js";
 import { createDb } from "./infrastructure/db/client.js";
 import { runMigrations } from "./infrastructure/db/migrate.js";
 import { createSessionRepository } from "./infrastructure/db/session-repository.js";
+import { createSweepRepository } from "./infrastructure/db/sweeper-repository.js";
 import { createUserRepository } from "./infrastructure/db/user-repository.js";
 import { buildApp } from "./infrastructure/http/app.js";
 import { createPhotoStorage } from "./infrastructure/photos/photo-storage.js";
 import { CryptoRandomSource } from "./infrastructure/security/crypto-random.js";
 import { Argon2PasswordHasher } from "./infrastructure/security/password-hasher.js";
 import { CryptoSessionTokens } from "./infrastructure/security/session-tokens.js";
+import { NullEventPublisher } from "./infrastructure/sse/null-event-publisher.js";
 
 async function start(): Promise<void> {
   let env;
@@ -45,6 +48,16 @@ async function start(): Promise<void> {
     clock,
   });
 
+  // §5.2: one pass at boot (catches up after sleep/restart) + interval sweeps.
+  // NullEventPublisher until the SSE hub arrives in F3.
+  const sweeper = new StateSweeper({
+    sweeps: createSweepRepository(db.db),
+    clock,
+    events: new NullEventPublisher(),
+    paymentProvider: env.PAYMENT_PROVIDER,
+  });
+  const stopSweeper = sweeper.start(env.SWEEPER_INTERVAL_MS);
+
   const app = await buildApp({
     env,
     checkDb: db.checkHealth,
@@ -58,6 +71,7 @@ async function start(): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     app.log.info({ signal }, "Shutting down gracefully");
+    stopSweeper();
     try {
       await app.close();
       process.exit(0);

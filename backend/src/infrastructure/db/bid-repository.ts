@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import type { AuctionTx, BidRepository, LockedAuction } from "../../application/bids.js";
 import { UseCaseError } from "../../application/errors.js";
-import { PAYMENT_WINDOW_MS } from "../../domain/bid.js";
 import { ERROR_CODES } from "../../domain/errors.js";
 import type { DbInstance } from "./client.js";
-import { auctions, bids, payments } from "./schema.js";
+import { closeAuction, markAuctionLive } from "./auction-transitions.js";
+import { auctions, bids } from "./schema.js";
 
 /** §5.1 step 1: short lock timeout so bids fail fast instead of queueing. */
 const LOCK_TIMEOUT = "3s";
@@ -68,35 +68,13 @@ export function createBidRepository(db: DbInstance): BidRepository {
             auction,
 
             async markLive() {
-              await tx.update(auctions).set({ status: "live" }).where(eq(auctions.id, auctionId));
+              await markAuctionLive(tx, auctionId);
             },
 
             async finalizeEnded(provider) {
               // Idempotent (§5.2): the row is locked, so a second finalizer
               // sees status='ended' and only reports the stored winner.
-              if (row.status === "ended") {
-                return { winnerId: row.winnerId, finalized: false };
-              }
-              const winnerId = auction.bidCount > 0 ? auction.leaderId : null;
-              await tx
-                .update(auctions)
-                .set({ status: "ended", winnerId })
-                .where(eq(auctions.id, auctionId));
-              if (winnerId !== null && auction.currentPrice !== null) {
-                await tx
-                  .insert(payments)
-                  .values({
-                    auctionId,
-                    winnerId,
-                    amount: auction.currentPrice,
-                    status: "pending",
-                    provider,
-                    dueAt: new Date(row.closesAt.getTime() + PAYMENT_WINDOW_MS),
-                  })
-                  // UNIQUE(auction_id): a repeated finalize never duplicates (§6).
-                  .onConflictDoNothing();
-              }
-              return { winnerId, finalized: true };
+              return closeAuction(tx, auction, row.closesAt, provider);
             },
 
             async insertBid({ bidderId, amount, seq }) {
