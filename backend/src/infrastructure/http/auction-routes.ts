@@ -39,7 +39,15 @@ async function parseAuctionForm(request: FastifyRequest): Promise<ParsedAuctionF
 
   for await (const part of request.parts()) {
     if (part.type === "file") {
-      const buffer = new Uint8Array(await part.toBuffer());
+      let buffer: Uint8Array;
+      try {
+        buffer = new Uint8Array(await part.toBuffer());
+      } catch {
+        // multipart fileSize limit → same contract as the pipeline check
+        throw new UseCaseError(ERROR_CODES.VALIDATION_ERROR, 400, "photo", {
+          maxBytes: MAX_PHOTO_BYTES,
+        });
+      }
       if (part.fieldname === "photo" && photo === undefined) {
         photo = buffer;
       }

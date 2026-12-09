@@ -372,4 +372,121 @@ describe("Auctions (RF-002..RF-004, RN-08)", () => {
     expect(served.statusCode).toBe(200);
     expect(served.headers["content-type"]).toContain("image/webp");
   });
+
+  it("rejects unauthenticated edit and cancel with 401", async () => {
+    const cookie = await registerUser("authz-owner@example.com");
+    const created = await createAuction(cookie);
+    const id = created.json<{ id: string }>().id;
+
+    const { payload, contentType } = multipartPayload(validFields());
+    const edit = await app.inject({
+      method: "PUT",
+      url: `/api/auctions/${id}`,
+      headers: { "content-type": contentType },
+      payload,
+    });
+    expect(edit.statusCode).toBe(401);
+
+    const cancel = await app.inject({
+      method: "POST",
+      url: `/api/auctions/${id}/cancel`,
+    });
+    expect(cancel.statusCode).toBe(401);
+  });
+
+  it("returns 404 when the owner edits or cancels an unknown auction", async () => {
+    const cookie = await registerUser("authz-404@example.com");
+    const unknown = "00000000-0000-0000-0000-000000000000";
+
+    const { payload, contentType } = multipartPayload(validFields());
+    const edit = await app.inject({
+      method: "PUT",
+      url: `/api/auctions/${unknown}`,
+      headers: { cookie, "content-type": contentType },
+      payload,
+    });
+    expect(edit.statusCode).toBe(404);
+
+    const cancel = await app.inject({
+      method: "POST",
+      url: `/api/auctions/${unknown}/cancel`,
+      headers: { cookie },
+    });
+    expect(cancel.statusCode).toBe(404);
+  });
+
+  it("rejects a foreign photo_url on edit but accepts the auction's own", async () => {
+    const cookie = await registerUser("photo-url@example.com");
+    const created = await createAuction(cookie);
+    const { id, photoUrl } = created.json<{ id: string; photoUrl: string }>();
+
+    const foreign = multipartPayload(validFields({ photo_url: "https://evil.example/x.webp" }));
+    const foreignRes = await app.inject({
+      method: "PUT",
+      url: `/api/auctions/${id}`,
+      headers: { cookie, "content-type": foreign.contentType },
+      payload: foreign.payload,
+    });
+    expect(foreignRes.statusCode).toBe(400);
+    expect(foreignRes.json<{ error: { field?: string } }>().error.field).toBe("photo_url");
+
+    const own = multipartPayload(validFields({ photo_url: photoUrl }));
+    const ownRes = await app.inject({
+      method: "PUT",
+      url: `/api/auctions/${id}`,
+      headers: { cookie, "content-type": own.contentType },
+      payload: own.payload,
+    });
+    expect(ownRes.statusCode).toBe(200);
+    expect(ownRes.json<{ photoUrl: string }>().photoUrl).toBe(photoUrl);
+  });
+
+  it("replaces the photo when a new file is sent on edit", async () => {
+    const cookie = await registerUser("photo-replace@example.com");
+    const created = await createAuction(cookie);
+    const id = created.json<{ id: string }>().id;
+    const oldPhotoUrl = created.json<{ photoUrl: string }>().photoUrl;
+
+    const { payload, contentType } = multipartPayload(validFields(), {
+      filename: "new-photo.png",
+      contentType: "image/png",
+      data: await pngImage(32, 32),
+    });
+    const res = await app.inject({
+      method: "PUT",
+      url: `/api/auctions/${id}`,
+      headers: { cookie, "content-type": contentType },
+      payload,
+    });
+    expect(res.statusCode).toBe(200);
+    const newPhotoUrl = res.json<{ photoUrl: string }>().photoUrl;
+    expect(newPhotoUrl).toMatch(/^\/uploads\//);
+    expect(newPhotoUrl).not.toBe(oldPhotoUrl);
+
+    const served = await app.inject({ method: "GET", url: newPhotoUrl });
+    expect(served.statusCode).toBe(200);
+    expect(served.headers["content-type"]).toContain("image/webp");
+  });
+
+  it("rejects a photo larger than 2 MB with a photo field error", async () => {
+    const cookie = await registerUser("big-photo@example.com");
+    const tooBig = new Uint8Array(2 * 1024 * 1024 + 1);
+
+    const { payload, contentType } = multipartPayload(validFields(), {
+      filename: "huge.png",
+      contentType: "image/png",
+      data: tooBig,
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auctions",
+      headers: { cookie, "content-type": contentType },
+      payload,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json<{ error: { code: string; field?: string } }>().error).toMatchObject({
+      code: "VALIDATION_ERROR",
+      field: "photo",
+    });
+  });
 });
