@@ -1,4 +1,4 @@
-import type { AuctionEvent, Clock, EventPublisher } from "./ports.js";
+import type { AppLogger, AuctionEvent, Clock, EventPublisher } from "./ports.js";
 
 /**
  * State sweeper (§5.2, RF-007): derives auction states from timestamps so a
@@ -49,6 +49,8 @@ export interface SweeperDeps {
   clock: Clock;
   events: EventPublisher;
   paymentProvider: string;
+  /** Optional structured logger for sweep failures (ids and counts only). */
+  logger?: AppLogger;
 }
 
 export class StateSweeper {
@@ -96,9 +98,17 @@ export class StateSweeper {
               data: { status: "ended", winnerId: transition.winnerId },
             });
           }
-        } catch {
+        } catch (err) {
           // One bad row must not stop the sweep; it is retried next pass.
           report.errors += 1;
+          this.deps.logger?.warn(
+            {
+              event: "sweep.auction_failed",
+              auctionId,
+              error: err instanceof Error ? err.name : "unknown",
+            },
+            "auction transition failed",
+          );
         }
       }
 
@@ -120,10 +130,16 @@ export class StateSweeper {
    * Returns a stop function for graceful shutdown.
    */
   start(intervalMs: number): () => void {
-    void this.sweepOnce().catch(() => undefined);
-    const timer = setInterval(() => {
-      void this.sweepOnce().catch(() => undefined);
-    }, intervalMs);
+    const run = (): void => {
+      void this.sweepOnce().catch((err: unknown) => {
+        this.deps.logger?.error(
+          { event: "sweep.failed", error: err instanceof Error ? err.name : "unknown" },
+          "state sweep failed",
+        );
+      });
+    };
+    run();
+    const timer = setInterval(run, intervalMs);
     timer.unref?.();
     return () => clearInterval(timer);
   }

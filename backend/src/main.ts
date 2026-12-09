@@ -59,6 +59,11 @@ async function start(): Promise<void> {
     clock,
     events,
     paymentProvider: env.PAYMENT_PROVIDER,
+    logger: {
+      info: (fields, message) => app.log.info(fields, message),
+      warn: (fields, message) => app.log.warn(fields, message),
+      error: (fields, message) => app.log.error(fields, message),
+    },
   });
   const stopSweeper = sweeper.start(env.SWEEPER_INTERVAL_MS);
 
