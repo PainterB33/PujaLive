@@ -15,6 +15,14 @@ export const ERROR_CODES = {
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
   EMAIL_ALREADY_REGISTERED: "EMAIL_ALREADY_REGISTERED",
   DEMO_MODE_DISABLED: "DEMO_MODE_DISABLED",
+  // Bids (§5.1, RN-02..RN-06, RN-10)
+  BID_SELF: "BID_SELF",
+  AUCTION_NOT_LIVE: "AUCTION_NOT_LIVE",
+  BID_TOO_LOW: "BID_TOO_LOW",
+  BID_INVALID_AMOUNT: "BID_INVALID_AMOUNT",
+  BID_TOO_LATE: "BID_TOO_LATE",
+  /** The auction row stayed locked past lock_timeout; the client may retry. */
+  AUCTION_BUSY: "AUCTION_BUSY",
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

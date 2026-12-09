@@ -9,13 +9,15 @@ only.
 - **Docs:** [Architecture](docs/) · [ADRs](docs/adr) · [Evidence](docs/evidence)
 - **License:** [MIT](LICENSE)
 
-> Status: **Phase F1 (accounts, auctions, photos)** — auth, auction
-> publishing/listing and photo pipeline live. Bidding, realtime rooms,
-> payments and email arrive in later phases.
+> Status: **Phase F2 (bidding core & closing)** — accounts, auction
+> publishing/listing, photos, consistent bidding (`POST /auctions/:id/bids`),
+> automatic closing with winner + pending payment, and the derived-state
+> sweeper are live. Realtime rooms (SSE), payments and email arrive in later
+> phases.
 
 ## Features
 
-Implemented in F0 + F1:
+Implemented in F0 + F1 + F2:
 
 - Same-origin deployment: one Docker image serves the REST API **and** the
   Angular SPA (API under `/api`, SPA fallback to `index.html`).
@@ -39,6 +41,21 @@ Implemented in F0 + F1:
 - **Photos (F1):** multipart upload → `sharp` pipeline (real-type sniffing,
   ≤ 2 MB, ≤ 1280 px, WebP, EXIF stripped) → `PhotoStorage` port with `local`
   and `cloudinary` adapters; `/uploads` served only in local mode.
+- **Bidding (F2):** `POST /api/auctions/:id/bids` — pure domain rules
+  (RN-02/03/04/06/10) evaluated inside a single `SELECT … FOR UPDATE`
+  transaction that serializes simultaneous bids (RN-05); accepted bids get a
+  contiguous `seq`, extend the close to +30 s inside the last 30 s (RN-06),
+  and publish domain events **after commit** via the `EventPublisher` port.
+- **Closing (F2):** derived status + idempotent sweeper (`SWEEPER_INTERVAL_MS`,
+  immediate pass at boot) materializes `scheduled→live`, closes auctions with
+  winner = last bidder and a `pending` payment due `closes_at + 24 h` (RN-09),
+  expires overdue payments and deletes expired sessions. A late bid also
+  finalizes the auction and is rejected `BID_TOO_LATE` even with the sweeper
+  stopped (RF-007).
+- **Bid safety (F2):** per-user rate limit (20 bids / 10 s keyed by session),
+  uniform `{ error: { code } }` rejections, and an audit record
+  (`bid.accepted`/`bid.rejected` with ids, result and reason code, no secrets)
+  for every attempt (RNF-009, RNF-015).
 - Frontend "scoreboard" identity (v1.1 design): lot-ticket cards, live-room
   detail with countdown, auth pages, full es/en copy.
 
@@ -60,8 +77,8 @@ storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 | i18n              | Transloco                                                        | 8.4            | es/en runtime switching                 | HTTP-loaded translations, no rebuild                     |
 | Realtime          | SSE (`EventSource`)                                              | native         | Live updates                            | One-directional push fits auction feeds; simpler than WS |
 | Security HTTP     | @fastify/helmet, @fastify/cors, @fastify/cookie, @fastify/static | —              | Headers, CORS, cookies, SPA             | Battle-tested Fastify plugins                            |
-| Auth              | DB sessions + argon2id                                             | 0.45          | Login, sessions                         | Opaque server-side sessions, no JWT                      |
-| Photos            | sharp + file-type + Cloudinary                                     | 0.35          | Upload validation/storage               | Free tier, survives redeploys                            |
+| Auth              | DB sessions + argon2id                                           | 0.45           | Login, sessions                         | Opaque server-side sessions, no JWT                      |
+| Photos            | sharp + file-type + Cloudinary                                   | 0.35           | Upload validation/storage               | Free tier, survives redeploys                            |
 | Payments          | Stripe Checkout sandbox _(F5)_                                   | —              | Entry-fee payments                      | Hosted checkout = card data never touches us             |
 | Email             | Brevo REST API _(F4)_                                            | —              | Transactional mail                      | Free tier, HTTPS-only (Render blocks SMTP)               |
 | Tests             | Vitest + Testcontainers _(F2+)_                                  | 5.1            | Unit/integration tests                  | Fast, real Postgres via containers                       |
@@ -93,9 +110,9 @@ enforced by `backend/test/architecture.test.ts` in CI.
 | SSE pub/sub hub                    | `backend/src/infrastructure/sse/` _(F3)_                 | Fan-out live events to connected clients           |
 | Feature folders + signals          | `frontend/src/app/features/`, `core/`                    | Angular standalone, signal-based UI state          |
 | Self-hosted design tokens          | `frontend/src/styles/`                                   | Closed palette/typography, no CDN (CSP `self`)     |
-| Domain events after commit         | `backend/src/application/` _(F2+)_                       | Clients never see uncommitted state                |
+| Domain events after commit         | `backend/src/application/bids.ts`, `sweeper.ts`          | Clients never see uncommitted state                |
 | Idempotency by event id            | payments webhook _(F5)_                                  | Stripe retries can't double-credit                 |
-| Derived state + idempotent sweeper | auction lifecycle _(F2+)_                                | Server that sleeps still ends auctions correctly   |
+| Derived state + idempotent sweeper | `backend/src/application/sweeper.ts` _(F2)_              | Server that sleeps still ends auctions correctly   |
 | Pessimistic row locking            | `SELECT … FOR UPDATE` in bids _(F2)_                     | Simultaneous bids serialize safely                 |
 
 ## Project structure
@@ -104,7 +121,7 @@ enforced by `backend/test/architecture.test.ts` in CI.
 backend/
   src/
     domain/               # Pure rules, error codes (no IO/framework imports)
-    application/          # Use cases + ports (auth, auctions, photos)
+    application/          # Use cases + ports (auth, auctions, bids, sweeper)
     infrastructure/
       config/env.ts       # Zod env validation — fails fast with clear messages
       db/                 # Drizzle schema, client, advisory-locked migrator
@@ -183,17 +200,20 @@ Origin-check CSRF guard, health endpoint, SSE stream, SPA static hosting +
 fallback, Drizzle migrations on a real Postgres container, hexagonal
 dependency rules, auth flows (register/login/logout/me, demo flag, rate
 limits), auction CRUD with ownership/state authorization and photo
-validation (>2 MB, fake types, foreign `photo_url`). The
-50-simultaneous-bids load test and latency chart arrive in F2/F3
-(`docs/evidence/`).
+validation (>2 MB, fake types, foreign `photo_url`), the PlaceBid use case
+(accept/reject paths, live materialization, late-close finalization), the
+state sweeper (live/close transitions, payment + session expiry) and the
+bids route (auth, rejection codes, per-user 429). **RNF-006 concurrency
+evidence:** 50 simultaneous bids × 100 repetitions, all invariants held —
+[docs/evidence/f2-rnf006-concurrency.md](docs/evidence/f2-rnf006-concurrency.md).
+The 50-client SSE latency chart arrives in F3 (`docs/evidence/`).
 
 ## Deployment
 
 - **Compute:** Render free web service (Docker), health check `/api/health`.
   Each phase ships on its own branch (`phase/fN-*`); point the Render service
   at the branch to deploy it, or merge to `main` and track that.
-  Live at https://pujalive.onrender.com (currently the F0 skeleton until F1 is
-  deployed).
+  Live at https://pujalive.onrender.com (F2 once this branch is deployed).
 - **Database:** Neon free Postgres — pooled URL in `DATABASE_URL`, direct URL
   in `MIGRATION_DATABASE_URL` (advisory locks don't survive PgBouncer).
 - **Env:** see the Render dashboard env group; key prod values:

@@ -15,6 +15,13 @@
       "when": 1796773554540,
       "tag": "0001_gigantic_phantom_reporter",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796850744494,
+      "tag": "0002_flimsy_randall",
+      "breakpoints": true
     }
   ]
 }
