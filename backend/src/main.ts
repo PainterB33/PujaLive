@@ -1,7 +1,17 @@
+import { AuctionService } from "./application/auctions.js";
+import { AuthService } from "./application/auth.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
+import { SystemClock } from "./infrastructure/clock/system-clock.js";
+import { createAuctionRepository } from "./infrastructure/db/auction-repository.js";
 import { createDb } from "./infrastructure/db/client.js";
 import { runMigrations } from "./infrastructure/db/migrate.js";
+import { createSessionRepository } from "./infrastructure/db/session-repository.js";
+import { createUserRepository } from "./infrastructure/db/user-repository.js";
 import { buildApp } from "./infrastructure/http/app.js";
+import { createPhotoStorage } from "./infrastructure/photos/photo-storage.js";
+import { CryptoRandomSource } from "./infrastructure/security/crypto-random.js";
+import { Argon2PasswordHasher } from "./infrastructure/security/password-hasher.js";
+import { CryptoSessionTokens } from "./infrastructure/security/session-tokens.js";
 
 async function start(): Promise<void> {
   let env;
@@ -18,10 +28,29 @@ async function start(): Promise<void> {
   await runMigrations(env.MIGRATION_DATABASE_URL);
   const db = createDb(env.DATABASE_URL);
 
+  const auth = new AuthService({
+    users: createUserRepository(db.db),
+    sessions: createSessionRepository(db.db),
+    passwords: new Argon2PasswordHasher(),
+    tokens: new CryptoSessionTokens(),
+    clock: new SystemClock(),
+    random: new CryptoRandomSource(),
+    sessionTtlMs: env.SESSION_TTL_HOURS * 60 * 60 * 1000,
+    demoModeEnabled: env.DEMO_MODE_ENABLED,
+  });
+
+  const clock = new SystemClock();
+  const auctions = new AuctionService({
+    auctions: createAuctionRepository(db.db),
+    clock,
+  });
+
   const app = await buildApp({
     env,
     checkDb: db.checkHealth,
     onClose: db.close,
+    auth,
+    auctions: { service: auctions, photoStorage: createPhotoStorage(env) },
   });
 
   let shuttingDown = false;

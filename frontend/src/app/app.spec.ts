@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../../public/i18n/en.json';
@@ -26,6 +27,7 @@ describe('App', () => {
         }),
       ],
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([credentialsInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -59,21 +61,19 @@ describe('App', () => {
     expect(runtimeConfig.isCrossOrigin()).toBe(true);
   });
 
-  it('fetches /api/health, renders status, and switches language', async () => {
+  it('renders the shell brand and switches language', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
-    const req = httpTesting.expectOne('/api/health');
-    expect(req.request.method).toBe('GET');
-    req.flush({ status: 'ok', db: 'up', time: '2026-12-08T20:00:00.000Z' });
-
+    httpTesting
+      .expectOne('/api/auth/me')
+      .flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toContain('PujaLive');
-    expect(el.textContent).toContain('Operativo');
-    expect(el.textContent).toContain('Conectada');
+    expect(el.querySelector('.brand')?.textContent).toContain('PUJALIVE');
+    expect(el.textContent).toContain('Lotes');
 
     const select = el.querySelector<HTMLSelectElement>('#lang-select');
     expect(select).toBeTruthy();
@@ -82,7 +82,6 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('Operational');
-    expect(el.textContent).toContain('Connected');
+    expect(el.textContent).toContain('Lots');
   });
 });

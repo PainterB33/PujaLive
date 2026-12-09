@@ -42,6 +42,9 @@ services:
       LOCAL_UPLOAD_DIR: /app/uploads
       DEMO_MODE_ENABLED: "true"
       SWEEPER_INTERVAL_MS: "1000"
+    volumes:
+      # Keeps locally uploaded photos across `docker compose down` (RNF-005).
+      - pujalive_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,3 +64,4 @@ services:
 
 volumes:
   pujalive_pg:
+  pujalive_uploads:

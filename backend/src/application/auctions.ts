@@ -1,0 +1,288 @@
+import {
+  canEditOrCancel,
+  effectiveStatus,
+  validateCreateAuction,
+  type AuctionCategory,
+  type AuctionStatus,
+  type AuctionTiming,
+  type CreateAuctionInput,
+  type ValidatedCreateAuction,
+} from "../domain/auction.js";
+import { ERROR_CODES } from "../domain/errors.js";
+import { UseCaseError } from "./errors.js";
+import type { Clock } from "./ports.js";
+
+/**
+ * Auction use cases (RF-002..RF-004, RN-08): create, edit, cancel, get, list.
+ * Bids and live streaming arrive in F2/F3; this service owns the listing
+ * lifecycle only. All status reads go through the domain's effectiveStatus.
+ */
+
+export interface AuctionRecord {
+  id: string;
+  sellerId: string;
+  title: string;
+  description: string;
+  category: string;
+  photoUrl: string;
+  startingPrice: number;
+  minIncrement: number;
+  startsAt: Date;
+  durationSeconds: number;
+  closesAt: Date;
+  status: AuctionStatus;
+  currentPrice: number | null;
+  bidCount: number;
+  leaderId: string | null;
+  winnerId: string | null;
+  isDemo: boolean;
+  createdAt: Date;
+  /** Joined from users.alias — public views never expose emails (RNF-010). */
+  sellerAlias: string;
+  /** Joined from the winner's alias; null until the auction ends with a winner. */
+  winnerAlias: string | null;
+}
+
+export interface AuctionRepository {
+  create(input: {
+    sellerId: string;
+    title: string;
+    description: string;
+    category: AuctionCategory;
+    photoUrl: string;
+    startingPrice: number;
+    minIncrement: number;
+    startsAt: Date;
+    durationSeconds: number;
+    closesAt: Date;
+    status: AuctionStatus;
+    isDemo: boolean;
+  }): Promise<{ id: string }>;
+  findById(id: string): Promise<AuctionRecord | null>;
+  update(
+    id: string,
+    values: Partial<{
+      title: string;
+      description: string;
+      category: AuctionCategory;
+      photoUrl: string;
+      startingPrice: number;
+      minIncrement: number;
+      startsAt: Date;
+      durationSeconds: number;
+      closesAt: Date;
+      status: AuctionStatus;
+    }>,
+  ): Promise<{ id: string } | null>;
+  list(params: {
+    q?: string;
+    category?: AuctionCategory;
+    status?: AuctionStatus;
+    page: number;
+    pageSize: number;
+    now: Date;
+  }): Promise<{ rows: AuctionRecord[]; total: number }>;
+}
+
+/** Public auction shape: alias, never e-mail (RNF-010). */
+export interface PublicAuction {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  photoUrl: string;
+  startingPrice: number;
+  minIncrement: number;
+  startsAt: string;
+  closesAt: string;
+  durationSeconds: number;
+  status: AuctionStatus;
+  currentPrice: number | null;
+  bidCount: number;
+  sellerAlias: string;
+  isDemo: boolean;
+  createdAt: string;
+}
+
+export interface AuctionDetail extends PublicAuction {
+  /** Server clock at response time; the client derives its countdown skew (§5.3). */
+  serverNow: string;
+  winnerAlias: string | null;
+}
+
+export interface AuctionListResult {
+  items: PublicAuction[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+function toTiming(record: AuctionRecord): AuctionTiming {
+  return {
+    status: record.status,
+    startsAt: record.startsAt.getTime(),
+    closesAt: record.closesAt.getTime(),
+  };
+}
+
+function toPublic(record: AuctionRecord, nowMs: number): PublicAuction {
+  return {
+    id: record.id,
+    title: record.title,
+    description: record.description,
+    category: record.category,
+    photoUrl: record.photoUrl,
+    startingPrice: record.startingPrice,
+    minIncrement: record.minIncrement,
+    startsAt: record.startsAt.toISOString(),
+    closesAt: record.closesAt.toISOString(),
+    durationSeconds: record.durationSeconds,
+    status: effectiveStatus(toTiming(record), nowMs),
+    currentPrice: record.currentPrice,
+    bidCount: record.bidCount,
+    sellerAlias: record.sellerAlias,
+    isDemo: record.isDemo,
+    createdAt: record.createdAt.toISOString(),
+  };
+}
+
+export interface AuctionServiceDeps {
+  auctions: AuctionRepository;
+  clock: Clock;
+}
+
+export class AuctionService {
+  constructor(private readonly deps: AuctionServiceDeps) {}
+
+  private nowMs(): number {
+    return this.deps.clock.now().getTime();
+  }
+
+  private validate(input: CreateAuctionInput, nowMs: number): ValidatedCreateAuction {
+    const result = validateCreateAuction(input, nowMs);
+    if (!result.ok) {
+      const first = result.errors[0];
+      throw new UseCaseError(ERROR_CODES.VALIDATION_ERROR, 400, first?.field, first?.params);
+    }
+    return result.value;
+  }
+
+  private async requireOwned(
+    sellerId: string,
+    auctionId: string,
+    nowMs: number,
+  ): Promise<AuctionRecord> {
+    const record = await this.deps.auctions.findById(auctionId);
+    if (!record) {
+      throw new UseCaseError(ERROR_CODES.NOT_FOUND, 404);
+    }
+    if (record.sellerId !== sellerId) {
+      throw new UseCaseError(ERROR_CODES.FORBIDDEN, 403);
+    }
+    if (!canEditOrCancel(toTiming(record), nowMs)) {
+      throw new UseCaseError(ERROR_CODES.FORBIDDEN, 403);
+    }
+    return record;
+  }
+
+  /** RF-002: publish and schedule. `photoUrl` must come from PhotoStorage. */
+  async create(
+    sellerId: string,
+    input: CreateAuctionInput,
+    photoUrl: string | undefined,
+  ): Promise<PublicAuction> {
+    const nowMs = this.nowMs();
+    const value = this.validate(input, nowMs);
+    if (!photoUrl) {
+      throw new UseCaseError(ERROR_CODES.VALIDATION_ERROR, 400, "photo");
+    }
+    const { id } = await this.deps.auctions.create({
+      sellerId,
+      title: value.title,
+      description: value.description,
+      category: value.category,
+      photoUrl,
+      startingPrice: value.startingPrice,
+      minIncrement: value.minIncrement,
+      startsAt: new Date(value.startsAt),
+      durationSeconds: value.durationSeconds,
+      closesAt: new Date(value.closesAt),
+      status: "scheduled",
+      isDemo: false,
+    });
+    const record = await this.deps.auctions.findById(id);
+    if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
+    return toPublic(record, nowMs);
+  }
+
+  /** RF-003: full replacement edit, only while effectively `scheduled` (RN-08). */
+  async update(
+    sellerId: string,
+    auctionId: string,
+    input: CreateAuctionInput,
+    photoUrl: string | undefined,
+  ): Promise<PublicAuction> {
+    const nowMs = this.nowMs();
+    const existing = await this.requireOwned(sellerId, auctionId, nowMs);
+    const value = this.validate(input, nowMs);
+    await this.deps.auctions.update(auctionId, {
+      title: value.title,
+      description: value.description,
+      category: value.category,
+      photoUrl: photoUrl ?? existing.photoUrl,
+      startingPrice: value.startingPrice,
+      minIncrement: value.minIncrement,
+      startsAt: new Date(value.startsAt),
+      durationSeconds: value.durationSeconds,
+      closesAt: new Date(value.closesAt),
+    });
+    const record = await this.deps.auctions.findById(auctionId);
+    if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
+    return toPublic(record, nowMs);
+  }
+
+  /** RF-003: cancel, only while effectively `scheduled` (RN-08). */
+  async cancel(sellerId: string, auctionId: string): Promise<PublicAuction> {
+    const nowMs = this.nowMs();
+    await this.requireOwned(sellerId, auctionId, nowMs);
+    await this.deps.auctions.update(auctionId, { status: "cancelled" });
+    const record = await this.deps.auctions.findById(auctionId);
+    if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
+    return toPublic(record, nowMs);
+  }
+
+  /** RF-004 detail view; includes serverNow for the countdown (§5.3). */
+  async getById(auctionId: string): Promise<AuctionDetail> {
+    const nowMs = this.nowMs();
+    const record = await this.deps.auctions.findById(auctionId);
+    if (!record) {
+      throw new UseCaseError(ERROR_CODES.NOT_FOUND, 404);
+    }
+    return {
+      ...toPublic(record, nowMs),
+      serverNow: new Date(nowMs).toISOString(),
+      winnerAlias: record.winnerAlias,
+    };
+  }
+
+  /** RF-004: text/category/status filters with pagination. */
+  async list(params: {
+    q?: string;
+    category?: AuctionCategory;
+    status?: AuctionStatus;
+    page: number;
+    pageSize: number;
+  }): Promise<AuctionListResult> {
+    const nowMs = this.nowMs();
+    const { rows, total } = await this.deps.auctions.list({
+      ...params,
+      now: new Date(nowMs),
+    });
+    return {
+      items: rows.map((row) => toPublic(row, nowMs)),
+      total,
+      page: params.page,
+      pageSize: params.pageSize,
+    };
+  }
+}

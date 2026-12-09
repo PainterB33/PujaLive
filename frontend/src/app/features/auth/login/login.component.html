@@ -1,0 +1,51 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <h1>{{ 'auth.loginTitle' | transloco }}</h1>
+    <p class="muted">{{ 'auth.loginSubtitle' | transloco }}</p>
+
+    @if (error(); as err) {
+      <p class="alert" role="alert">{{ errorText(err.code) }}</p>
+    }
+
+    <form (ngSubmit)="onSubmit()" novalidate>
+      <div class="field">
+        <label for="login-email">{{ 'auth.email' | transloco }}</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          [(ngModel)]="email"
+        />
+      </div>
+
+      <div class="field">
+        <label for="login-password">{{ 'auth.password' | transloco }}</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          [(ngModel)]="password"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+        {{ 'auth.loginSubmit' | transloco }}
+      </button>
+    </form>
+
+    <hr class="rule" />
+
+    <button type="button" class="btn btn-block" [disabled]="demoLoading()" (click)="onDemo()">
+      {{ 'auth.demo' | transloco }}
+    </button>
+
+    <p class="auth-switch muted small">
+      {{ 'auth.noAccount' | transloco }}
+      <a routerLink="/register">{{ 'auth.registerLink' | transloco }}</a>
+    </p>
+  </div>
+</section>

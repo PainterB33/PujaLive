@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
@@ -10,8 +11,15 @@ import {
   validatorCompiler,
   hasZodFastifySchemaValidationErrors,
 } from "fastify-type-provider-zod";
+import type { AuctionService } from "../../application/auctions.js";
+import type { AuthService } from "../../application/auth.js";
+import { UseCaseError } from "../../application/errors.js";
+import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
-import { ERROR_CODES } from "../../domain/errors.js";
+import { ERROR_CODES, isErrorCode } from "../../domain/errors.js";
+import { registerAuctionRoutes } from "./auction-routes.js";
+import { registerAuthRoutes } from "./auth-routes.js";
+import { registerRateLimit } from "./rate-limit.js";
 import { registerTemporaryHealthStream } from "./health-stream.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
@@ -22,6 +30,10 @@ export interface AppDependencies {
   healthStreamIntervalMs?: number;
   /** Directory containing the built Angular app. Defaults to `<app>/public` next to `dist`. */
   spaRoot?: string;
+  /** Auth use-case service; when provided, /api/auth/* routes are registered. */
+  auth?: AuthService;
+  /** Auction use cases + photo storage; requires `auth` for session checks. */
+  auctions?: { service: AuctionService; photoStorage: PhotoStorage };
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -96,7 +108,32 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   app.addHook("onRequest", createOriginCheckHook(env));
 
+  await registerRateLimit(app);
+
+  if (deps.auth) {
+    registerAuthRoutes(app, { auth: deps.auth, env });
+  }
+
+  if (deps.auth && deps.auctions) {
+    await registerAuctionRoutes(app, {
+      auctions: deps.auctions.service,
+      auth: deps.auth,
+      photoStorage: deps.auctions.photoStorage,
+    });
+  }
+
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof UseCaseError) {
+      void reply.code(error.statusCode).send({
+        error: {
+          code: error.code,
+          ...(error.field ? { field: error.field } : {}),
+          ...(error.params ? { params: error.params } : {}),
+        },
+      });
+      return;
+    }
+
     if (hasZodFastifySchemaValidationErrors(error)) {
       const firstIssue = error.validation[0];
       const field = firstIssue?.instancePath?.replace(/^\//, "");
@@ -115,6 +152,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       void reply.code(500).send({
         error: { code: ERROR_CODES.INTERNAL_ERROR },
       });
+      return;
+    }
+
+    // Errors carrying a domain code (e.g. rate limit) keep their code.
+    if (isErrorCode(error.code)) {
+      void reply.code(statusCode).send({ error: { code: error.code } });
       return;
     }
 
@@ -148,6 +191,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   registerTemporaryHealthStream(app, deps.healthStreamIntervalMs);
 
+  registerLocalUploads(app, env);
+
   await registerSpa(app, deps.spaRoot ?? resolveDefaultSpaRoot());
 
   app.addHook("onClose", async () => {
@@ -157,6 +202,29 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
 
   return app;
+}
+
+/**
+ * Serves locally stored auction photos at /uploads/<file> (§5.5). Only
+ * registered when PHOTO_STORAGE=local; production uses Cloudinary URLs.
+ */
+function registerLocalUploads(app: FastifyInstance, env: EnvConfig): void {
+  if (env.PHOTO_STORAGE !== "local" || !env.LOCAL_UPLOAD_DIR) return;
+  const dir = env.LOCAL_UPLOAD_DIR;
+
+  app.get("/uploads/:file", async (request, reply) => {
+    const { file } = request.params as { file: string };
+    // Only flat .webp names written by LocalPhotoStorage are served.
+    if (!/^[\w-]+\.webp$/.test(file)) {
+      return reply.code(404).send({ error: { code: ERROR_CODES.NOT_FOUND } });
+    }
+    try {
+      const data = await readFile(path.join(dir, file));
+      return reply.type("image/webp").send(data);
+    } catch {
+      return reply.code(404).send({ error: { code: ERROR_CODES.NOT_FOUND } });
+    }
+  });
 }
 
 async function registerSpa(app: FastifyInstance, spaRoot: string): Promise<void> {

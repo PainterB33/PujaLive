@@ -1,0 +1,70 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { RuntimeConfigService } from '../../core/config/runtime-config.service';
+import type { Auction, AuctionDetail, AuctionListQuery, AuctionListResult } from './auction.model';
+
+/** Payload sent as multipart form fields (snake_case, matches the API). */
+export interface AuctionFormPayload {
+  title: string;
+  description: string;
+  category: string;
+  starting_price: string;
+  min_increment: string;
+  starts_at: string;
+  duration_seconds: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuctionsService {
+  private readonly http = inject(HttpClient);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
+
+  private url(path: string): string {
+    return this.runtimeConfig.buildUrl(`/auctions${path}`);
+  }
+
+  list(query: AuctionListQuery): Observable<AuctionListResult> {
+    let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
+    if (query.q) params = params.set('q', query.q);
+    if (query.category) params = params.set('category', query.category);
+    if (query.status) params = params.set('status', query.status);
+    return this.http.get<AuctionListResult>(this.url(''), { params });
+  }
+
+  getById(id: string): Observable<AuctionDetail> {
+    return this.http.get<AuctionDetail>(this.url(`/${id}`));
+  }
+
+  create(payload: AuctionFormPayload, photo: File): Observable<Auction> {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      form.append(key, value);
+    }
+    form.append('photo', photo, photo.name);
+    return this.http.post<Auction>(this.url(''), form);
+  }
+
+  update(
+    id: string,
+    payload: AuctionFormPayload,
+    photo: File | null,
+    keepPhotoUrl: string,
+  ): Observable<Auction> {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      form.append(key, value);
+    }
+    if (photo) {
+      form.append('photo', photo, photo.name);
+    } else {
+      // Echo the owned URL so the backend keeps the current photo (RN-08 edit).
+      form.append('photo_url', keepPhotoUrl);
+    }
+    return this.http.put<Auction>(this.url(`/${id}`), form);
+  }
+
+  cancel(id: string): Observable<Auction> {
+    return this.http.post<Auction>(this.url(`/${id}/cancel`), {});
+  }
+}
