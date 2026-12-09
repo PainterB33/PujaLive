@@ -23,3 +23,19 @@ export interface RandomSource {
   /** Uniform integer in [0, maxExclusive). */
   int(maxExclusive: number): number;
 }
+
+/** A photo already validated and re-encoded by the photo pipeline (§5.5). */
+export interface ProcessedPhoto {
+  data: Uint8Array<ArrayBuffer>;
+  contentType: "image/webp";
+}
+
+/**
+ * Photo storage port (§3.2, RNF-005): persists processed photos and returns
+ * the public URL stored in `auctions.photo_url`.
+ */
+export interface PhotoStorage {
+  store(photo: ProcessedPhoto): Promise<string>;
+  /** Whether `url` was produced by this storage (used when keeping a photo on edit). */
+  ownsUrl(url: string): boolean;
+}

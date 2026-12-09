@@ -1,5 +1,6 @@
 import { aliasBaseFromName, normalizeEmail, validateRegistrationInput } from "../domain/auth.js";
 import { ERROR_CODES, type ErrorCode } from "../domain/errors.js";
+import { UseCaseError } from "./errors.js";
 import type { Clock, PasswordHasher, RandomSource, SessionTokens } from "./ports.js";
 
 /**
@@ -52,17 +53,10 @@ export interface AuthResult {
   sessionToken: string;
 }
 
-export class AuthError extends Error {
-  readonly code: ErrorCode;
-  readonly statusCode: number;
-  readonly field?: string;
-
+export class AuthError extends UseCaseError {
   constructor(code: ErrorCode, statusCode: number, field?: string) {
-    super(code);
+    super(code, statusCode, field);
     this.name = "AuthError";
-    this.code = code;
-    this.statusCode = statusCode;
-    this.field = field;
   }
 }
 
