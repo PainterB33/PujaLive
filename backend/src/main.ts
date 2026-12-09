@@ -1,9 +1,11 @@
 import { AuctionService } from "./application/auctions.js";
 import { AuthService } from "./application/auth.js";
+import { BidService } from "./application/bids.js";
 import { StateSweeper } from "./application/sweeper.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
 import { createAuctionRepository } from "./infrastructure/db/auction-repository.js";
+import { createBidRepository } from "./infrastructure/db/bid-repository.js";
 import { createDb } from "./infrastructure/db/client.js";
 import { runMigrations } from "./infrastructure/db/migrate.js";
 import { createSessionRepository } from "./infrastructure/db/session-repository.js";
@@ -48,22 +50,31 @@ async function start(): Promise<void> {
     clock,
   });
 
+  // NullEventPublisher until the SSE hub arrives in F3; shared by bids+sweeper.
+  const events = new NullEventPublisher();
+
   // §5.2: one pass at boot (catches up after sleep/restart) + interval sweeps.
-  // NullEventPublisher until the SSE hub arrives in F3.
   const sweeper = new StateSweeper({
     sweeps: createSweepRepository(db.db),
     clock,
-    events: new NullEventPublisher(),
+    events,
     paymentProvider: env.PAYMENT_PROVIDER,
   });
   const stopSweeper = sweeper.start(env.SWEEPER_INTERVAL_MS);
+
+  const bids = new BidService({
+    bids: createBidRepository(db.db),
+    clock,
+    events,
+    paymentProvider: env.PAYMENT_PROVIDER,
+  });
 
   const app = await buildApp({
     env,
     checkDb: db.checkHealth,
     onClose: db.close,
     auth,
-    auctions: { service: auctions, photoStorage: createPhotoStorage(env) },
+    auctions: { service: auctions, bids, photoStorage: createPhotoStorage(env) },
   });
 
   let shuttingDown = false;

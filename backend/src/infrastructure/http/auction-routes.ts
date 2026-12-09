@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
+import type { BidService } from "../../application/bids.js";
 import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import { AUCTION_CATEGORIES, AUCTION_STATUSES } from "../../domain/auction.js";
@@ -21,8 +22,13 @@ const listQuerySchema = z.object({
 
 const idParamsSchema = z.object({ id: z.string().uuid() });
 
+const bidBodySchema = z.object({
+  amount: z.number().int(),
+});
+
 export interface AuctionRoutesDeps {
   auctions: AuctionService;
+  bids: BidService;
   auth: AuthService;
   photoStorage: PhotoStorage;
 }
@@ -90,7 +96,7 @@ export async function registerAuctionRoutes(
   app: FastifyInstance,
   deps: AuctionRoutesDeps,
 ): Promise<void> {
-  const { auctions, auth, photoStorage } = deps;
+  const { auctions, bids, auth, photoStorage } = deps;
 
   await app.register(fastifyMultipart, {
     limits: { fileSize: MAX_PHOTO_BYTES },
@@ -148,4 +154,18 @@ export async function registerAuctionRoutes(
     const { id } = request.params as z.infer<typeof idParamsSchema>;
     return auctions.cancel(sellerId, id);
   });
+
+  // §5.1/§7: authenticated bid placement. Rejections carry a domain `code`
+  // (BID_SELF, BID_TOO_LOW, BID_TOO_LATE, AUCTION_NOT_LIVE, …) via UseCaseError.
+  app.post(
+    "/api/auctions/:id/bids",
+    { schema: { params: idParamsSchema, body: bidBodySchema } },
+    async (request, reply) => {
+      const bidderId = await requireUserId(request);
+      const { id } = request.params as z.infer<typeof idParamsSchema>;
+      const { amount } = request.body as z.infer<typeof bidBodySchema>;
+      const accepted = await bids.placeBid(bidderId, id, amount);
+      return reply.code(201).send(accepted);
+    },
+  );
 }

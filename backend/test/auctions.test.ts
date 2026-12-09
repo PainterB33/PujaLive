@@ -7,9 +7,11 @@ import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
 import { AuctionService } from "../src/application/auctions.js";
 import { AuthService } from "../src/application/auth.js";
+import { BidService } from "../src/application/bids.js";
 import { parseEnv, type EnvConfig } from "../src/config/env.js";
 import { SystemClock } from "../src/infrastructure/clock/system-clock.js";
 import { createAuctionRepository } from "../src/infrastructure/db/auction-repository.js";
+import { createBidRepository } from "../src/infrastructure/db/bid-repository.js";
 import { createDb, type DbConnection } from "../src/infrastructure/db/client.js";
 import { runMigrations } from "../src/infrastructure/db/migrate.js";
 import { createSessionRepository } from "../src/infrastructure/db/session-repository.js";
@@ -19,6 +21,7 @@ import { eq } from "drizzle-orm";
 import { buildApp } from "../src/infrastructure/http/app.js";
 import { SESSION_COOKIE_NAME } from "../src/infrastructure/http/cookies.js";
 import { LocalPhotoStorage } from "../src/infrastructure/photos/local-photo-storage.js";
+import { CollectingEventPublisher } from "../src/infrastructure/sse/collecting-event-publisher.js";
 import { CryptoRandomSource } from "../src/infrastructure/security/crypto-random.js";
 import { Argon2PasswordHasher } from "../src/infrastructure/security/password-hasher.js";
 import { CryptoSessionTokens } from "../src/infrastructure/security/session-tokens.js";
@@ -147,12 +150,22 @@ describe("Auctions (RF-002..RF-004, RN-08)", () => {
       auctions: createAuctionRepository(conn.db),
       clock,
     });
+    const bids = new BidService({
+      bids: createBidRepository(conn.db),
+      clock,
+      events: new CollectingEventPublisher(),
+      paymentProvider: "fake",
+    });
 
     app = await buildApp({
       env,
       checkDb: conn.checkHealth,
       auth,
-      auctions: { service: auctions, photoStorage: new LocalPhotoStorage(uploadDir) },
+      auctions: {
+        service: auctions,
+        bids,
+        photoStorage: new LocalPhotoStorage(uploadDir),
+      },
     });
   }, 90_000);
 

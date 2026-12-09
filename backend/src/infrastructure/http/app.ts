@@ -13,6 +13,7 @@ import {
 } from "fastify-type-provider-zod";
 import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
+import type { BidService } from "../../application/bids.js";
 import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
@@ -32,8 +33,8 @@ export interface AppDependencies {
   spaRoot?: string;
   /** Auth use-case service; when provided, /api/auth/* routes are registered. */
   auth?: AuthService;
-  /** Auction use cases + photo storage; requires `auth` for session checks. */
-  auctions?: { service: AuctionService; photoStorage: PhotoStorage };
+  /** Auction + bid use cases and photo storage; requires `auth` for session checks. */
+  auctions?: { service: AuctionService; bids: BidService; photoStorage: PhotoStorage };
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -117,6 +118,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   if (deps.auth && deps.auctions) {
     await registerAuctionRoutes(app, {
       auctions: deps.auctions.service,
+      bids: deps.auctions.bids,
       auth: deps.auth,
       photoStorage: deps.auctions.photoStorage,
     });
