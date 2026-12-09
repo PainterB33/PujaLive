@@ -1,0 +1,73 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <h1>{{ 'auth.registerTitle' | transloco }}</h1>
+    <p class="muted">{{ 'auth.registerSubtitle' | transloco }}</p>
+
+    @if (error(); as err) {
+      <p class="alert" role="alert">{{ 'errors.' + err.code | transloco }}</p>
+    }
+
+    <form (ngSubmit)="onSubmit()" novalidate>
+      <div class="field">
+        <label for="reg-name">{{ 'auth.name' | transloco }}</label>
+        <input
+          id="reg-name"
+          name="name"
+          type="text"
+          autocomplete="name"
+          required
+          [(ngModel)]="name"
+          (input)="clearFieldError('name')"
+          [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+        />
+        @if (fieldError('name')) {
+          <p class="field-error" role="alert">{{ fieldMessage('name') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="reg-email">{{ 'auth.email' | transloco }}</label>
+        <input
+          id="reg-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          [(ngModel)]="email"
+          (input)="clearFieldError('email')"
+          [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+        />
+        @if (fieldError('email')) {
+          <p class="field-error" role="alert">{{ fieldMessage('email') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="reg-password">{{ 'auth.password' | transloco }}</label>
+        <input
+          id="reg-password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          required
+          [(ngModel)]="password"
+          (input)="clearFieldError('password')"
+          [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+        />
+        <span class="hint">{{ 'auth.passwordHint' | transloco }}</span>
+        @if (fieldError('password')) {
+          <p class="field-error" role="alert">{{ fieldMessage('password') }}</p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+        {{ 'auth.registerSubmit' | transloco }}
+      </button>
+    </form>
+
+    <p class="auth-switch muted small">
+      {{ 'auth.hasAccount' | transloco }}
+      <a routerLink="/login">{{ 'auth.loginLink' | transloco }}</a>
+    </p>
+  </div>
+</section>

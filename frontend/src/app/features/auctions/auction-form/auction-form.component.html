@@ -1,0 +1,175 @@
+<section class="form-page">
+  <header class="form-head">
+    <h1>
+      {{ (editing() ? 'auctions.editTitle' : 'auctions.createTitle') | transloco }}
+    </h1>
+    <p class="muted">{{ 'auctions.formSubtitle' | transloco }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="muted">{{ 'auctions.loading' | transloco }}</p>
+  } @else {
+    @if (formError(); as err) {
+      <p class="alert" role="alert">{{ 'errors.' + err.code | transloco }}</p>
+    }
+
+    <form class="auction-form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-title">{{ 'form.title' | transloco }}</label>
+          <input
+            id="f-title"
+            name="title"
+            type="text"
+            maxlength="120"
+            required
+            [(ngModel)]="title"
+            (input)="clearFieldError('title')"
+            [attr.aria-invalid]="fieldError('title') ? 'true' : null"
+          />
+          @if (fieldError('title')) {
+            <p class="field-error" role="alert">{{ fieldMessage('title') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="f-category">{{ 'form.category' | transloco }}</label>
+          <select
+            id="f-category"
+            name="category"
+            required
+            [(ngModel)]="category"
+            (change)="clearFieldError('category')"
+            [attr.aria-invalid]="fieldError('category') ? 'true' : null"
+          >
+            <option value="" disabled>{{ 'form.categoryPlaceholder' | transloco }}</option>
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ 'auctions.categories.' + cat | transloco }}</option>
+            }
+          </select>
+          @if (fieldError('category')) {
+            <p class="field-error" role="alert">{{ fieldMessage('category') }}</p>
+          }
+        </div>
+
+        <div class="field span-2">
+          <label for="f-description">{{ 'form.description' | transloco }}</label>
+          <textarea
+            id="f-description"
+            name="description"
+            rows="4"
+            maxlength="2000"
+            required
+            [(ngModel)]="description"
+            (input)="clearFieldError('description')"
+            [attr.aria-invalid]="fieldError('description') ? 'true' : null"
+          ></textarea>
+          @if (fieldError('description')) {
+            <p class="field-error" role="alert">{{ fieldMessage('description') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="f-starting">{{ 'form.startingPrice' | transloco }}</label>
+          <input
+            id="f-starting"
+            name="starting_price"
+            type="number"
+            min="10000"
+            max="20000000"
+            step="1000"
+            required
+            [(ngModel)]="startingPrice"
+            (input)="clearFieldError('starting_price')"
+            [attr.aria-invalid]="fieldError('starting_price') ? 'true' : null"
+          />
+          @if (fieldError('starting_price')) {
+            <p class="field-error" role="alert">{{ fieldMessage('starting_price') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="f-increment">{{ 'form.minIncrement' | transloco }}</label>
+          <input
+            id="f-increment"
+            name="min_increment"
+            type="number"
+            min="1000"
+            max="1000000"
+            step="1000"
+            required
+            [(ngModel)]="minIncrement"
+            (input)="clearFieldError('min_increment')"
+            [attr.aria-invalid]="fieldError('min_increment') ? 'true' : null"
+          />
+          @if (fieldError('min_increment')) {
+            <p class="field-error" role="alert">{{ fieldMessage('min_increment') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="f-starts">{{ 'form.startsAt' | transloco }}</label>
+          <input
+            id="f-starts"
+            name="starts_at"
+            type="datetime-local"
+            required
+            [(ngModel)]="startsAt"
+            (input)="clearFieldError('starts_at')"
+            [attr.aria-invalid]="fieldError('starts_at') ? 'true' : null"
+          />
+          @if (fieldError('starts_at')) {
+            <p class="field-error" role="alert">{{ fieldMessage('starts_at') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="f-duration">{{ 'form.duration' | transloco }}</label>
+          <input
+            id="f-duration"
+            name="duration_minutes"
+            type="number"
+            min="2"
+            max="10080"
+            step="1"
+            required
+            [(ngModel)]="durationMinutes"
+            (input)="clearFieldError('duration_seconds')"
+            [attr.aria-invalid]="fieldError('duration_seconds') ? 'true' : null"
+          />
+          <span class="hint">{{ 'form.durationHint' | transloco }}</span>
+          @if (fieldError('duration_seconds')) {
+            <p class="field-error" role="alert">{{ fieldMessage('duration_seconds') }}</p>
+          }
+        </div>
+
+        <div class="field span-2">
+          <label for="f-photo">{{ 'form.photo' | transloco }}</label>
+          <input
+            id="f-photo"
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            [required]="!editing()"
+            (change)="onPhotoSelected($event)"
+            [attr.aria-invalid]="fieldError('photo') ? 'true' : null"
+          />
+          <span class="hint">{{ 'form.photoHint' | transloco }}</span>
+          @if (fieldError('photo')) {
+            <p class="field-error" role="alert">{{ fieldMessage('photo') }}</p>
+          }
+          @if (photoPreview(); as preview) {
+            <img class="photo-preview" [src]="preview" alt="" />
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting()">
+          {{ (editing() ? 'auctions.save' : 'auctions.publish') | transloco }}
+        </button>
+        <a class="btn btn-block" routerLink="/">{{ 'auctions.cancelForm' | transloco }}</a>
+      </div>
+    </form>
+  }
+</section>

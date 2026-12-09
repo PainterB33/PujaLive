@@ -48,4 +48,21 @@ export class RuntimeConfigService {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
     return `${base}${normalizedPath}`;
   }
+
+  /**
+   * Resolves backend-served asset paths (`/uploads/...`) against the API origin
+   * when the API is cross-origin; absolute URLs pass through untouched.
+   */
+  resolveAssetUrl(path: string): string {
+    if (/^https?:\/\//i.test(path)) return path;
+    const base = this.apiBaseUrlSignal();
+    if (base.startsWith('http://') || base.startsWith('https://')) {
+      try {
+        return new URL(path, new URL(base).origin).toString();
+      } catch {
+        return path;
+      }
+    }
+    return path;
+  }
 }

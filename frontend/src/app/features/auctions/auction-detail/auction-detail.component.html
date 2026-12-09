@@ -1,0 +1,157 @@
+@if (loading()) {
+  <div class="container view-state" role="status">
+    <h2>{{ 'auctions.loading' | transloco }}</h2>
+  </div>
+} @else if (error(); as err) {
+  <div class="container error-page">
+    <div class="view-state view-state-error" role="alert">
+      <h2>{{ 'auctions.detailErrorTitle' | transloco }}</h2>
+      <p>{{ 'errors.' + err.code | transloco }}</p>
+      <a class="btn btn-primary" routerLink="/">{{ 'auctions.backToList' | transloco }}</a>
+    </div>
+  </div>
+} @else if (auction(); as a) {
+  @let status = effectiveStatus();
+  <article class="lot container">
+    <nav class="lot-crumb mono">
+      <a routerLink="/">{{ 'auctions.lotPrefix' | transloco }} {{ lotNumber(a.id) }}</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ 'auctions.categories.' + a.category | transloco }}</span>
+    </nav>
+
+    <header class="lot-head">
+      <h1>{{ a.title }}</h1>
+      <div class="lot-badges">
+        <span
+          class="tag"
+          [class.tag-live]="status === 'live'"
+          [class.tag-ended]="status === 'ended'"
+          [class.tag-cancelled]="status === 'cancelled'"
+        >
+          @if (status === 'live') {
+            <span class="live-dot" aria-hidden="true"></span>
+          }
+          {{ statusLabelKey() | transloco }}
+        </span>
+        @if (a.isDemo) {
+          <span class="tag tag-muted">{{ 'auctions.demoBadge' | transloco }}</span>
+        }
+      </div>
+    </header>
+
+    <div class="scoreboard" [class.scoreboard-live]="status === 'live'">
+      <!-- Score block: the price is the scoreboard number -->
+      <div class="score-block" aria-live="polite">
+        @if (status === 'live') {
+          <p class="score-kicker">{{ 'sala.liveKicker' | transloco }}</p>
+          <p class="score-value score">{{ formatPrice(displayedPrice()) }}</p>
+          <p class="score-sub">
+            {{ 'sala.bidCount' | transloco: { count: a.bidCount } }} ·
+            {{ 'sala.nextBid' | transloco }}
+            <strong class="mono">{{ formatPrice(nextBidPrice()) }}</strong>
+          </p>
+        } @else if (status === 'scheduled') {
+          <p class="score-kicker">{{ 'sala.scheduledKicker' | transloco }}</p>
+          <p class="score-value score">{{ formatPrice(a.startingPrice) }}</p>
+          <p class="score-sub muted">
+            {{ 'sala.scheduledNote' | transloco: { date: formatDate(a.startsAt) } }}
+          </p>
+        } @else if (status === 'ended' && a.winnerAlias) {
+          <p class="score-kicker">{{ 'sala.wonKicker' | transloco }}</p>
+          <p class="score-value score">{{ formatPrice(displayedPrice()) }}</p>
+          <p class="score-sub">{{ 'sala.wonTo' | transloco: { alias: a.winnerAlias } }}</p>
+        } @else if (status === 'ended') {
+          <p class="score-kicker">{{ 'sala.endedKicker' | transloco }}</p>
+          <p class="score-value score">{{ formatPrice(displayedPrice()) }}</p>
+          <p class="score-sub muted">{{ 'sala.noWinner' | transloco }}</p>
+        } @else {
+          <p class="score-kicker">{{ 'sala.cancelledKicker' | transloco }}</p>
+          <p class="score-value score">—</p>
+          <p class="score-sub muted">{{ 'sala.cancelledNote' | transloco }}</p>
+        }
+      </div>
+
+      <!-- Clock block: ink panel, white timer -->
+      <div class="clock-block" [class.clock-final]="isFinalStretch()">
+        @if (status === 'scheduled') {
+          <p class="clock-label">{{ 'sala.countdownToStart' | transloco }}</p>
+          <p class="clock-value mono" aria-hidden="true">{{ remainingLabel(a.startsAt) }}</p>
+        } @else if (status === 'live') {
+          <p class="clock-label">{{ 'sala.countdownToClose' | transloco }}</p>
+          <p class="clock-value mono" aria-hidden="true">{{ remainingLabel(a.closesAt) }}</p>
+          @if (isFinalStretch()) {
+            <p class="clock-final-note">{{ 'sala.finalStretch' | transloco }}</p>
+          }
+        } @else {
+          <p class="clock-label">{{ 'sala.statusLabel' | transloco }}</p>
+          <p class="clock-value mono">
+            {{ formatDate(status === 'ended' ? a.closesAt : a.startsAt) }}
+          </p>
+        }
+        <p class="clock-meta muted small">
+          {{ 'sala.bidCount' | transloco: { count: a.bidCount } }}
+        </p>
+      </div>
+    </div>
+
+    <div class="lot-grid">
+      <figure class="lot-photo">
+        <img [src]="photoOf(a)" [alt]="a.title" />
+      </figure>
+
+      <div class="lot-side">
+        <dl class="lot-facts">
+          <div class="fact">
+            <dt>{{ 'auctions.facts.seller' | transloco }}</dt>
+            <dd class="mono">{{ a.sellerAlias }}</dd>
+          </div>
+          <div class="fact">
+            <dt>{{ 'auctions.facts.starts' | transloco }}</dt>
+            <dd>{{ formatDate(a.startsAt) }}</dd>
+          </div>
+          <div class="fact">
+            <dt>{{ 'auctions.facts.closes' | transloco }}</dt>
+            <dd>{{ formatDate(a.closesAt) }}</dd>
+          </div>
+          <div class="fact">
+            <dt>{{ 'auctions.facts.increment' | transloco }}</dt>
+            <dd class="mono">{{ formatPrice(a.minIncrement) }}</dd>
+          </div>
+        </dl>
+
+        @if (canManage()) {
+          <div class="lot-actions">
+            @if (confirmCancel()) {
+              <p class="muted small">{{ 'auctions.cancelConfirm' | transloco }}</p>
+              <div class="lot-actions-row">
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  [disabled]="cancelling()"
+                  (click)="onCancel()"
+                >
+                  {{ 'auctions.cancelYes' | transloco }}
+                </button>
+                <button type="button" class="btn" (click)="confirmCancel.set(false)">
+                  {{ 'auctions.cancelNo' | transloco }}
+                </button>
+              </div>
+            } @else {
+              <a class="btn btn-primary" [routerLink]="['/auctions', a.id, 'edit']">
+                {{ 'auctions.edit' | transloco }}
+              </a>
+              <button type="button" class="btn btn-danger" (click)="confirmCancel.set(true)">
+                {{ 'auctions.cancel' | transloco }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <section class="lot-description">
+      <h2>{{ 'auctions.descriptionTitle' | transloco }}</h2>
+      <p>{{ a.description }}</p>
+    </section>
+  </article>
+}

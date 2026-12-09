@@ -1,0 +1,41 @@
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-12) var(--gutter);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 26rem;
+  border: var(--border-w) solid var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-hard);
+  padding: var(--space-8) var(--space-6);
+}
+
+.auth-card h1 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-1);
+}
+
+.auth-card form {
+  margin-top: var(--space-6);
+}
+
+.auth-card .rule {
+  margin: var(--space-4) 0;
+}
+
+.auth-card .btn-block + .btn-block,
+.auth-card form .btn-block {
+  margin-top: var(--space-3);
+}
+
+.auth-switch {
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+.auth-switch a {
+  font-weight: 700;
+}
