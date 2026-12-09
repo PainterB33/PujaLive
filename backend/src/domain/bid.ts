@@ -1,4 +1,5 @@
 import { effectiveStatus, type AuctionTiming } from "./auction.js";
+import { ERROR_CODES } from "./errors.js";
 import { isCopAmount } from "./money.js";
 
 /**
@@ -14,18 +15,18 @@ export const BID_TIME_EXTENSION_MS = 30_000;
 /** RN-09: the winner has this long to pay before the payment expires. */
 export const PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** Bid-specific rejection codes (§5.6); returned by the bids route. */
+/** Bid-specific rejection codes (§5.6); aliases of the central ERROR_CODES. */
 export const BID_REJECTION_CODES = {
   /** RN-02: the seller cannot bid on their own auction. */
-  SELF_BID: "BID_SELF",
+  SELF_BID: ERROR_CODES.BID_SELF,
   /** RN-04: the auction is not live at server time. */
-  AUCTION_NOT_LIVE: "AUCTION_NOT_LIVE",
+  AUCTION_NOT_LIVE: ERROR_CODES.AUCTION_NOT_LIVE,
   /** RN-03: amount below the required minimum for this bid. */
-  BID_TOO_LOW: "BID_TOO_LOW",
+  BID_TOO_LOW: ERROR_CODES.BID_TOO_LOW,
   /** RN-10: amount is not an integer COP value in the allowed range. */
-  BID_INVALID_AMOUNT: "BID_INVALID_AMOUNT",
+  BID_INVALID_AMOUNT: ERROR_CODES.BID_INVALID_AMOUNT,
   /** RN-04/§5.1: the auction already closed; it is finalized by the use case. */
-  BID_TOO_LATE: "BID_TOO_LATE",
+  BID_TOO_LATE: ERROR_CODES.BID_TOO_LATE,
 } as const;
 
 export type BidRejectionCode = (typeof BID_REJECTION_CODES)[keyof typeof BID_REJECTION_CODES];

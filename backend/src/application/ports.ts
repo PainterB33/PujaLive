@@ -39,3 +39,18 @@ export interface PhotoStorage {
   /** Whether `url` was produced by this storage (used when keeping a photo on edit). */
   ownsUrl(url: string): boolean;
 }
+
+/** Domain events published after a transaction commits (§5.1 step 6, §3.3). */
+export interface AuctionEvent {
+  type: "bid" | "status";
+  auctionId: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * EventPublisher port (§3.2): fans domain events out to live subscribers.
+ * The real adapter is the in-memory SSE hub (F3); tests use a collector.
+ */
+export interface EventPublisher {
+  publish(event: AuctionEvent): void;
+}
