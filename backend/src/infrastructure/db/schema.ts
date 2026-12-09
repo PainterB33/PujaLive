@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -92,9 +93,81 @@ export const auctions = pgTable(
   ],
 );
 
+export const bids = pgTable(
+  "bids",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    auctionId: uuid("auction_id")
+      .notNull()
+      .references(() => auctions.id),
+    bidderId: uuid("bidder_id")
+      .notNull()
+      .references(() => users.id),
+    amount: integer("amount").notNull(),
+    seq: integer("seq").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("bids_auction_id_amount_unique").on(table.auctionId, table.amount),
+    uniqueIndex("bids_auction_id_seq_unique").on(table.auctionId, table.seq),
+    check("bids_amount_check", sql`${table.amount} between 10000 and 20000000`),
+    check("bids_seq_check", sql`${table.seq} >= 1`),
+    index("bids_auction_id_idx").on(table.auctionId),
+    index("bids_bidder_id_idx").on(table.bidderId),
+  ],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    auctionId: uuid("auction_id")
+      .notNull()
+      .references(() => auctions.id),
+    winnerId: uuid("winner_id")
+      .notNull()
+      .references(() => users.id),
+    amount: integer("amount").notNull(),
+    status: text("status").notNull().default("pending"),
+    provider: text("provider").notNull(),
+    providerRef: text("provider_ref"),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payments_auction_id_unique").on(table.auctionId),
+    check("payments_status_check", sql`${table.status} in ('pending', 'paid', 'expired')`),
+    check("payments_amount_check", sql`${table.amount} between 10000 and 20000000`),
+    index("payments_winner_id_idx").on(table.winnerId),
+    index("payments_status_due_at_idx").on(table.status, table.dueAt),
+  ],
+);
+
+/** Webhook idempotency: each provider event is recorded exactly once (§5.4). */
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    provider: text("provider").notNull(),
+    eventId: text("event_id").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.provider, table.eventId] })],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type SessionRow = typeof sessions.$inferSelect;
 export type NewSessionRow = typeof sessions.$inferInsert;
 export type AuctionRow = typeof auctions.$inferSelect;
 export type NewAuctionRow = typeof auctions.$inferInsert;
+export type BidRow = typeof bids.$inferSelect;
+export type NewBidRow = typeof bids.$inferInsert;
+export type PaymentRow = typeof payments.$inferSelect;
+export type NewPaymentRow = typeof payments.$inferInsert;
+export type PaymentEventRow = typeof paymentEvents.$inferSelect;
+export type NewPaymentEventRow = typeof paymentEvents.$inferInsert;
