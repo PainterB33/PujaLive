@@ -11,10 +11,13 @@ import {
   validatorCompiler,
   hasZodFastifySchemaValidationErrors,
 } from "fastify-type-provider-zod";
+import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
 import { UseCaseError } from "../../application/errors.js";
+import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
 import { ERROR_CODES, isErrorCode } from "../../domain/errors.js";
+import { registerAuctionRoutes } from "./auction-routes.js";
 import { registerAuthRoutes } from "./auth-routes.js";
 import { registerRateLimit } from "./rate-limit.js";
 import { registerTemporaryHealthStream } from "./health-stream.js";
@@ -29,6 +32,8 @@ export interface AppDependencies {
   spaRoot?: string;
   /** Auth use-case service; when provided, /api/auth/* routes are registered. */
   auth?: AuthService;
+  /** Auction use cases + photo storage; requires `auth` for session checks. */
+  auctions?: { service: AuctionService; photoStorage: PhotoStorage };
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -107,6 +112,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   if (deps.auth) {
     registerAuthRoutes(app, { auth: deps.auth, env });
+  }
+
+  if (deps.auth && deps.auctions) {
+    await registerAuctionRoutes(app, {
+      auctions: deps.auctions.service,
+      auth: deps.auth,
+      photoStorage: deps.auctions.photoStorage,
+    });
   }
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
