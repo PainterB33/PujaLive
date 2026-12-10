@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { RuntimeConfigService } from '../../core/config/runtime-config.service';
 import type {
   AuctionBidEvent,
+  AuctionDetail,
   AuctionStatusEvent,
   AuctionStreamSnapshot,
   AuctionViewersEvent,
@@ -71,6 +72,18 @@ export class LiveAuctionService {
     source.addEventListener('bid', (event) => this.handleBid(event));
     source.addEventListener('status', (event) => this.handleStatus(event));
     source.addEventListener('viewers', (event) => this.handleViewers(event));
+  }
+
+  /**
+   * Merges a fresh REST detail into the live state — used when the payment
+   * state changes outside the SSE stream (hosted checkout return, §5.4).
+   */
+  updateAuction(auction: AuctionDetail): void {
+    this.state.update((current) =>
+      current ? { ...current, auction } : { auction, recentBids: [], viewers: 0 },
+    );
+    this.serverNowIso.set(auction.serverNow);
+    this.serverOffsetMs.set(Date.parse(auction.serverNow) - Date.now());
   }
 
   disconnect(): void {

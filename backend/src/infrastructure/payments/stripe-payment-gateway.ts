@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import type {
+  AppLogger,
   CheckoutSession,
   CheckoutSessionRequest,
   PaymentGateway,
@@ -28,6 +29,8 @@ export interface StripePaymentGatewayConfig {
   webhookSecret: string;
   /** Defaults to a real Stripe client; injectable for tests. */
   client?: StripeGatewayClient;
+  /** RNF-015: logs why signature verification failed (never secrets). */
+  logger?: AppLogger;
 }
 
 const asString = (value: unknown): string | null =>
@@ -130,7 +133,13 @@ export class StripePaymentGateway implements PaymentGateway {
     rawBody: string,
     signatureHeader: string | undefined,
   ): PaymentWebhookEvent | null {
-    if (!signatureHeader) return null;
+    if (!signatureHeader) {
+      this.config.logger?.warn(
+        { event: "payment.webhook_rejected", reason: "missing_signature_header" },
+        "webhook rejected: missing stripe-signature header",
+      );
+      return null;
+    }
     try {
       const event = this.client.webhooks.constructEvent(
         rawBody,
@@ -138,8 +147,18 @@ export class StripePaymentGateway implements PaymentGateway {
         this.config.webhookSecret,
       );
       return normalizeStripeEvent(event);
-    } catch {
+    } catch (error) {
       // Missing/invalid signature or malformed payload: never trust it (§5.4).
+      // The Stripe error message names the cause (bad signature, timestamp
+      // tolerance, …) without exposing secrets — safe to log.
+      this.config.logger?.warn(
+        {
+          event: "payment.webhook_rejected",
+          reason: "signature_verification_failed",
+          error: error instanceof Error ? error.message : String(error),
+        },
+        "webhook rejected: signature verification failed",
+      );
       return null;
     }
   }

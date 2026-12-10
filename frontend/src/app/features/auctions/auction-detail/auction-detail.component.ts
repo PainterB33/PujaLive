@@ -52,6 +52,7 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   private routeSub?: Subscription;
   private querySub?: Subscription;
   private clockSub?: Subscription;
+  private paymentRefreshTimers: ReturnType<typeof setTimeout>[] = [];
   private fallbackOffsetMs = 0;
 
   ngOnInit(): void {
@@ -69,6 +70,11 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
     this.querySub = this.route.queryParamMap.subscribe((query) => {
       const payment = query.get('payment');
       this.paymentNotice.set(payment === 'success' || payment === 'cancel' ? payment : null);
+      if (payment === 'success') {
+        this.schedulePaymentRefresh();
+      } else {
+        this.clearPaymentRefresh();
+      }
     });
     this.clockSub = interval(1000).subscribe(() => {
       this.nowSignal.set(Date.now() + this.currentOffsetMs());
@@ -76,6 +82,7 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   }
 
   private load(id: string): void {
+    this.clearPaymentRefresh();
     this.loading.set(true);
     this.error.set(null);
     this.detail.set(null);
@@ -98,7 +105,38 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
     this.routeSub?.unsubscribe();
     this.querySub?.unsubscribe();
     this.clockSub?.unsubscribe();
+    this.clearPaymentRefresh();
     this.live.disconnect();
+  }
+
+  /**
+   * The provider webhook is asynchronous (§5.4): after returning from hosted
+   * checkout with `?payment=success`, re-fetch the detail a few times until
+   * the payment leaves `pending`. The return page only reads state — it never
+   * decides it.
+   */
+  private schedulePaymentRefresh(): void {
+    this.clearPaymentRefresh();
+    for (const delay of [1500, 4000, 9000]) {
+      this.paymentRefreshTimers.push(setTimeout(() => this.refreshPayment(), delay));
+    }
+  }
+
+  private clearPaymentRefresh(): void {
+    for (const timer of this.paymentRefreshTimers) clearTimeout(timer);
+    this.paymentRefreshTimers = [];
+  }
+
+  private refreshPayment(): void {
+    const auction = this.auction();
+    if (!auction || auction.payment?.status !== 'pending') return;
+    this.auctionsService.getById(auction.id).subscribe({
+      next: (fresh) => {
+        this.detail.set(fresh);
+        this.live.updateAuction(fresh);
+      },
+      error: () => {},
+    });
   }
 
   protected effectiveStatus(): AuctionStatus {
