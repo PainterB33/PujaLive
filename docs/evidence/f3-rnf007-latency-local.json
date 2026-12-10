@@ -1,0 +1,262 @@
+{
+  "test": "RNF-007",
+  "environment": "local",
+  "generatedAt": "2026-12-10T20:03:00.110Z",
+  "baseUrlHost": "127.0.0.1:51926",
+  "auctionId": "a3b8cd04-76fd-474b-9e52-0d31df88eb3b",
+  "clients": 50,
+  "bids": 30,
+  "bidderSessions": 8,
+  "samplesMs": [
+    15.44,
+    15.75,
+    15.76,
+    15.83,
+    16.02,
+    17.19,
+    17.24,
+    17.63,
+    18.03,
+    18.54,
+    18.91,
+    18.96,
+    19.02,
+    20.15,
+    20.85,
+    21.08,
+    21.73,
+    22.44,
+    23.44,
+    24,
+    24.8,
+    27.04,
+    27.72,
+    29.01,
+    31.71,
+    33.75,
+    36.93,
+    37.81,
+    39.49,
+    44.28
+  ],
+  "p50Ms": 20.85,
+  "p95Ms": 39.49,
+  "p99Ms": 44.28,
+  "minMs": 15.44,
+  "maxMs": 44.28,
+  "meanMs": 23.69,
+  "targetMs": 1000,
+  "targetMet": true,
+  "rows": [
+    {
+      "bid": 1,
+      "seq": 1,
+      "amount": 50000,
+      "latencyMs": 39.49,
+      "status": 201
+    },
+    {
+      "bid": 2,
+      "seq": 2,
+      "amount": 51000,
+      "latencyMs": 21.08,
+      "status": 201
+    },
+    {
+      "bid": 3,
+      "seq": 3,
+      "amount": 52000,
+      "latencyMs": 36.93,
+      "status": 201
+    },
+    {
+      "bid": 4,
+      "seq": 4,
+      "amount": 53000,
+      "latencyMs": 18.54,
+      "status": 201
+    },
+    {
+      "bid": 5,
+      "seq": 5,
+      "amount": 54000,
+      "latencyMs": 19.02,
+      "status": 201
+    },
+    {
+      "bid": 6,
+      "seq": 6,
+      "amount": 55000,
+      "latencyMs": 15.83,
+      "status": 201
+    },
+    {
+      "bid": 7,
+      "seq": 7,
+      "amount": 56000,
+      "latencyMs": 17.19,
+      "status": 201
+    },
+    {
+      "bid": 8,
+      "seq": 8,
+      "amount": 57000,
+      "latencyMs": 33.75,
+      "status": 201
+    },
+    {
+      "bid": 9,
+      "seq": 9,
+      "amount": 58000,
+      "latencyMs": 22.44,
+      "status": 201
+    },
+    {
+      "bid": 10,
+      "seq": 10,
+      "amount": 59000,
+      "latencyMs": 18.96,
+      "status": 201
+    },
+    {
+      "bid": 11,
+      "seq": 11,
+      "amount": 60000,
+      "latencyMs": 20.15,
+      "status": 201
+    },
+    {
+      "bid": 12,
+      "seq": 12,
+      "amount": 61000,
+      "latencyMs": 16.02,
+      "status": 201
+    },
+    {
+      "bid": 13,
+      "seq": 13,
+      "amount": 62000,
+      "latencyMs": 17.24,
+      "status": 201
+    },
+    {
+      "bid": 14,
+      "seq": 14,
+      "amount": 63000,
+      "latencyMs": 15.76,
+      "status": 201
+    },
+    {
+      "bid": 15,
+      "seq": 15,
+      "amount": 64000,
+      "latencyMs": 15.75,
+      "status": 201
+    },
+    {
+      "bid": 16,
+      "seq": 16,
+      "amount": 65000,
+      "latencyMs": 24.8,
+      "status": 201
+    },
+    {
+      "bid": 17,
+      "seq": 17,
+      "amount": 66000,
+      "latencyMs": 15.44,
+      "status": 201
+    },
+    {
+      "bid": 18,
+      "seq": 18,
+      "amount": 67000,
+      "latencyMs": 17.63,
+      "status": 201
+    },
+    {
+      "bid": 19,
+      "seq": 19,
+      "amount": 68000,
+      "latencyMs": 18.91,
+      "status": 201
+    },
+    {
+      "bid": 20,
+      "seq": 20,
+      "amount": 69000,
+      "latencyMs": 37.81,
+      "status": 201
+    },
+    {
+      "bid": 21,
+      "seq": 21,
+      "amount": 70000,
+      "latencyMs": 20.85,
+      "status": 201
+    },
+    {
+      "bid": 22,
+      "seq": 22,
+      "amount": 71000,
+      "latencyMs": 21.73,
+      "status": 201
+    },
+    {
+      "bid": 23,
+      "seq": 23,
+      "amount": 72000,
+      "latencyMs": 27.72,
+      "status": 201
+    },
+    {
+      "bid": 24,
+      "seq": 24,
+      "amount": 73000,
+      "latencyMs": 31.71,
+      "status": 201
+    },
+    {
+      "bid": 25,
+      "seq": 25,
+      "amount": 74000,
+      "latencyMs": 29.01,
+      "status": 201
+    },
+    {
+      "bid": 26,
+      "seq": 26,
+      "amount": 75000,
+      "latencyMs": 24,
+      "status": 201
+    },
+    {
+      "bid": 27,
+      "seq": 27,
+      "amount": 76000,
+      "latencyMs": 27.04,
+      "status": 201
+    },
+    {
+      "bid": 28,
+      "seq": 28,
+      "amount": 77000,
+      "latencyMs": 44.28,
+      "status": 201
+    },
+    {
+      "bid": 29,
+      "seq": 29,
+      "amount": 78000,
+      "latencyMs": 18.03,
+      "status": 201
+    },
+    {
+      "bid": 30,
+      "seq": 30,
+      "amount": 79000,
+      "latencyMs": 23.44,
+      "status": 201
+    }
+  ]
+}
