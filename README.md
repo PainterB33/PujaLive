@@ -82,7 +82,7 @@ storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 | Security HTTP     | @fastify/helmet, @fastify/cors, @fastify/cookie, @fastify/static | —              | Headers, CORS, cookies, SPA             | Battle-tested Fastify plugins                            |
 | Auth              | DB sessions + argon2id                                           | 0.45           | Login, sessions                         | Opaque server-side sessions, no JWT                      |
 | Photos            | sharp + file-type + Cloudinary                                   | 0.35           | Upload validation/storage               | Free tier, survives redeploys                            |
-| Payments          | Stripe Checkout sandbox _(F5)_                                   | —              | Entry-fee payments                      | Hosted checkout = card data never touches us             |
+| Payments          | Stripe Checkout sandbox _(F4)_                                   | 23.2           | Entry-fee payments                      | Hosted checkout = card data never touches us             |
 | Email             | Brevo REST API _(F4)_                                            | —              | Transactional mail                      | Free tier, HTTPS-only (Render blocks SMTP)               |
 | Tests             | Vitest + Testcontainers _(F2+)_                                  | 5.1            | Unit/integration tests                  | Fast, real Postgres via containers                       |
 | E2E               | Playwright _(F6)_                                                | —              | One browser test                        | Real browser verification                                |
@@ -93,7 +93,7 @@ storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 | DB cloud          | Neon                                                             | free           | Managed Postgres                        | Free Postgres that doesn't expire (Render's does)        |
 | Object storage    | Cloudinary _(F1)_                                                | free           | Auction photos                          | Free tier ≈ 25 credits/month                             |
 | Email cloud       | Brevo _(F4)_                                                     | free           | Transactional email                     | ≈ 300 emails/day free                                    |
-| Payments cloud    | Stripe _(F5)_                                                    | test mode      | Sandbox payments                        | No real money, full flow testable                        |
+| Payments cloud    | Stripe _(F4)_                                                    | test mode      | Sandbox payments                        | No real money, full flow testable                        |
 
 ## Architecture & patterns
 
