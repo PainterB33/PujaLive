@@ -228,6 +228,8 @@ invariants held —
 [docs/evidence/f2-rnf006-concurrency.md](docs/evidence/f2-rnf006-concurrency.md).
 **RNF-007 latency:** 50 clients, p95 ≈ 40 ms local (< 1 s target) —
 [docs/evidence/f3-rnf007-latency-local.json](docs/evidence/f3-rnf007-latency-local.json).
+Cloud run on Render (published without a threshold): p95 ≈ 284 ms —
+[docs/evidence/f3-rnf007-latency-remote.json](docs/evidence/f3-rnf007-latency-remote.json).
 **RNF-008 resilience:** backend restart mid-auction, bids preserved and clients
 reconnected in ~200 ms (< 15 s) —
 [docs/evidence/f3-rnf008-resilience.md](docs/evidence/f3-rnf008-resilience.md).
