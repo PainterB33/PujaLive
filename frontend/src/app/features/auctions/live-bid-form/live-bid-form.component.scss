@@ -1,0 +1,9 @@
+.bid-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bid-form .field {
+  margin-bottom: 0;
+}

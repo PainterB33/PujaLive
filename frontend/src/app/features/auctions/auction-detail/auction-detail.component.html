@@ -36,6 +36,13 @@
         @if (a.isDemo) {
           <span class="tag tag-muted">{{ 'auctions.demoBadge' | transloco }}</span>
         }
+        <span
+          class="tag conn-tag"
+          [class.conn-live]="live.connection() === 'connected'"
+          [class.conn-reconnecting]="live.connection() === 'reconnecting'"
+        >
+          {{ connectionLabelKey() | transloco }}
+        </span>
       </div>
     </header>
 
@@ -88,9 +95,21 @@
             {{ formatDate(status === 'ended' ? a.closesAt : a.startsAt) }}
           </p>
         }
-        <p class="clock-meta muted small">
-          {{ 'sala.bidCount' | transloco: { count: a.bidCount } }}
-        </p>
+        <div class="clock-meta muted small">
+          <span>{{ 'sala.bidCount' | transloco: { count: a.bidCount } }}</span>
+          @if (status === 'live') {
+            <span>
+              {{ 'sala.leader' | transloco }}:
+              {{ a.leaderAlias ?? ('sala.noLeader' | transloco) }}
+            </span>
+          }
+          @if (liveState(); as ls) {
+            <span>{{ 'sala.viewers' | transloco: { count: ls.viewers } }}</span>
+          }
+          @if (showExtensionChip()) {
+            <span class="extend-chip">{{ 'sala.extended' | transloco }}</span>
+          }
+        </div>
       </div>
     </div>
 
@@ -118,6 +137,23 @@
             <dd class="mono">{{ formatPrice(a.minIncrement) }}</dd>
           </div>
         </dl>
+
+        @if (status === 'live') {
+          <section class="bid-panel" aria-labelledby="bid-panel-title">
+            <h2 id="bid-panel-title" class="bid-panel-title">
+              {{ 'sala.bidPanelTitle' | transloco }}
+            </h2>
+            @if (canBid(a, status)) {
+              <app-live-bid-form [auctionId]="a.id" [nextBidPrice]="nextBidPrice()" />
+            } @else if (isSeller(a)) {
+              <p class="muted small">{{ 'sala.sellerCannotBid' | transloco }}</p>
+            } @else {
+              <p class="muted small">
+                <a routerLink="/login">{{ 'sala.loginToBid' | transloco }}</a>
+              </p>
+            }
+          </section>
+        }
 
         @if (canManage()) {
           <div class="lot-actions">
@@ -148,6 +184,32 @@
         }
       </div>
     </div>
+
+    <section class="bid-book" aria-labelledby="bid-book-title">
+      <h2 id="bid-book-title">{{ 'sala.historyTitle' | transloco }}</h2>
+      @if (recentBids().length === 0) {
+        <p class="muted">{{ 'sala.historyEmpty' | transloco }}</p>
+      } @else {
+        <table class="bid-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'sala.historyBidder' | transloco }}</th>
+              <th scope="col" class="num">{{ 'sala.historyAmount' | transloco }}</th>
+              <th scope="col">{{ 'sala.historyTime' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bid of recentBids(); track bid.id) {
+              <tr [class.bid-latest]="$first">
+                <td class="mono">{{ bid.bidderAlias }}</td>
+                <td class="mono num">{{ formatPrice(bid.amount) }}</td>
+                <td class="mono">{{ formatBidTime(bid.acceptedAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
 
     <section class="lot-description">
       <h2>{{ 'auctions.descriptionTitle' | transloco }}</h2>
