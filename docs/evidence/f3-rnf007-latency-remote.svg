@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320">
+<rect width="900" height="320" fill="#ffffff"/>
+<text x="64" y="20" font-family="monospace" font-size="16" font-weight="700">RNF-007 bid → 50 clients (remote)</text>
+<line x1="64" y1="278" x2="876" y2="278" stroke="#0a1633" stroke-width="2"/>
+<line x1="64" y1="28" x2="64" y2="278" stroke="#0a1633" stroke-width="2"/>
+
+
+<polyline points="64.0,153.7 92.0,192.8 120.0,152.7 148.0,194.4 176.0,193.0 204.0,194.7 232.0,194.1 260.0,194.0 288.0,194.6 316.0,193.2 344.0,191.0 372.0,196.3 400.0,193.9 428.0,192.8 456.0,193.1 484.0,88.9 512.0,139.0 540.0,190.0 568.0,190.7 596.0,184.4 624.0,188.6 652.0,184.3 680.0,189.9 708.0,189.1 736.0,192.1 764.0,190.4 792.0,194.8 820.0,194.4 848.0,60.6 876.0,193.7" fill="none" stroke="#0a1633" stroke-width="2"/>
+<text x="64" y="308" font-family="monospace" font-size="11">bid #</text>
+<text x="876" y="308" font-family="monospace" font-size="11" text-anchor="end">30</text>
+<text x="12" y="278" font-family="monospace" font-size="11" text-anchor="middle" transform="rotate(-90 12 153)">ms</text>
+<text x="872" y="42" font-family="monospace" font-size="11" text-anchor="end">max 327.1 ms</text>
+<text x="68" y="272" font-family="monospace" font-size="11">p50 128.24 · p95 284.47 · p99 327.1</text>
+</svg>

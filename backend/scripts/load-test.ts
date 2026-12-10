@@ -46,6 +46,7 @@ const REMOTE_BASE_URL = process.env.LOAD_TEST_BASE_URL?.replace(/\/+$/, "") ?? "
 const OUT_DIR =
   process.env.LOAD_TEST_EVIDENCE_DIR ?? path.resolve(import.meta.dirname, "../../docs/evidence");
 const BID_TIMEOUT_MS = readInt("LOAD_TEST_BID_TIMEOUT_MS", 10_000, 500, 120_000);
+const REMOTE_STARTS_IN_MS = readInt("LOAD_TEST_STARTS_IN_MS", 30_000, 1_500, 300_000);
 const STARTING_PRICE = 50_000;
 const MIN_INCREMENT = 1_000;
 const LOCAL_DURATION_SECONDS = 600;
@@ -177,7 +178,8 @@ async function createRemoteAuction(
   baseUrl: string,
   sellerCookie: string,
 ): Promise<{ auctionId: string; startsAtMs: number }> {
-  const startsAtMs = Date.now() + 1_500;
+  // Remote cold starts can delay the request; keep a comfortable future margin.
+  const startsAtMs = Date.now() + REMOTE_STARTS_IN_MS;
   const form = new FormData();
   form.append("title", "RNF-007 load test auction");
   form.append("description", "Temporary auction created by backend/scripts/load-test.ts");
