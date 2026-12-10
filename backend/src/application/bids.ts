@@ -39,9 +39,15 @@ export interface AuctionTx {
    * `finalized` is true only on the call that performs the transition, so
    * callers publish the `status` event exactly once (§5.2).
    */
-  finalizeEnded(provider: string): Promise<{ winnerId: string | null; finalized: boolean }>;
+  finalizeEnded(
+    provider: string,
+  ): Promise<{ winnerId: string | null; winnerAlias: string | null; finalized: boolean }>;
   /** Insert the accepted bid row; `seq` is contiguous from 1 (RN-07). */
-  insertBid(input: { bidderId: string; amount: number; seq: number }): Promise<{ id: string }>;
+  insertBid(input: {
+    bidderId: string;
+    amount: number;
+    seq: number;
+  }): Promise<{ id: string; bidderAlias: string; acceptedAt: Date }>;
   /** Persist the accepted bid outcome on the auction row. */
   applyAcceptedBid(input: { bidderId: string; newPrice: number; newClosesAt: Date }): Promise<void>;
 }
@@ -103,12 +109,12 @@ export class BidService {
 
         // §5.1 step 3: already closed → finalize (commits) and reject late bids.
         if (status === "ended") {
-          const { winnerId, finalized } = await tx.finalizeEnded(this.deps.paymentProvider);
+          const { winnerAlias, finalized } = await tx.finalizeEnded(this.deps.paymentProvider);
           if (finalized) {
             pendingEvents.push({
               type: "status",
               auctionId,
-              data: { status: "ended", winnerId },
+              data: { status: "ended", winnerAlias },
             });
           }
           return {
@@ -151,11 +157,12 @@ export class BidService {
           auctionId,
           data: {
             bidId: bid.id,
-            bidderId,
+            bidderAlias: bid.bidderAlias,
             amount,
             seq,
             currentPrice: decision.newPrice,
             closesAt: new Date(decision.newClosesAt).toISOString(),
+            acceptedAt: bid.acceptedAt.toISOString(),
           },
         });
 

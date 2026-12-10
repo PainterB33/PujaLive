@@ -18,17 +18,20 @@ import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
 import { ERROR_CODES, isErrorCode } from "../../domain/errors.js";
+import type { SseHub } from "../sse/sse-hub.js";
 import { registerAuctionRoutes } from "./auction-routes.js";
+import { registerAuctionStreamRoutes } from "./auction-stream-routes.js";
 import { registerAuthRoutes } from "./auth-routes.js";
 import { registerRateLimit } from "./rate-limit.js";
-import { registerTemporaryHealthStream } from "./health-stream.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
 export interface AppDependencies {
   env: EnvConfig;
   checkDb?: () => Promise<boolean>;
   onClose?: () => Promise<void>;
-  healthStreamIntervalMs?: number;
+  /** In-memory SSE hub; required to expose /api/auctions/:id/stream. */
+  sseHub?: SseHub;
+  sseHeartbeatMs?: number;
   /** Directory containing the built Angular app. Defaults to `<app>/public` next to `dist`. */
   spaRoot?: string;
   /** Auth use-case service; when provided, /api/auth/* routes are registered. */
@@ -124,6 +127,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     });
   }
 
+  if (deps.auctions && deps.sseHub) {
+    registerAuctionStreamRoutes(app, {
+      auctions: deps.auctions.service,
+      hub: deps.sseHub,
+      heartbeatMs: deps.sseHeartbeatMs,
+    });
+  }
+
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof UseCaseError) {
       void reply.code(error.statusCode).send({
@@ -190,8 +201,6 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       time: new Date().toISOString(),
     };
   });
-
-  registerTemporaryHealthStream(app, deps.healthStreamIntervalMs);
 
   registerLocalUploads(app, env);
 

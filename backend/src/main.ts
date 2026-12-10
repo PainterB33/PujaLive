@@ -16,7 +16,7 @@ import { createPhotoStorage } from "./infrastructure/photos/photo-storage.js";
 import { CryptoRandomSource } from "./infrastructure/security/crypto-random.js";
 import { Argon2PasswordHasher } from "./infrastructure/security/password-hasher.js";
 import { CryptoSessionTokens } from "./infrastructure/security/session-tokens.js";
-import { NullEventPublisher } from "./infrastructure/sse/null-event-publisher.js";
+import { SseHub } from "./infrastructure/sse/sse-hub.js";
 
 async function start(): Promise<void> {
   let env;
@@ -50,8 +50,8 @@ async function start(): Promise<void> {
     clock,
   });
 
-  // NullEventPublisher until the SSE hub arrives in F3; shared by bids+sweeper.
-  const events = new NullEventPublisher();
+  // In-memory SSE hub (§5.3): shared by bids, sweeper and the stream route.
+  const events = new SseHub();
 
   // §5.2: one pass at boot (catches up after sleep/restart) + interval sweeps.
   const sweeper = new StateSweeper({
@@ -86,6 +86,7 @@ async function start(): Promise<void> {
     onClose: db.close,
     auth,
     auctions: { service: auctions, bids, photoStorage: createPhotoStorage(env) },
+    sseHub: events,
   });
 
   let shuttingDown = false;

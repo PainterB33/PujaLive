@@ -4,7 +4,7 @@ import { UseCaseError } from "../../application/errors.js";
 import { ERROR_CODES } from "../../domain/errors.js";
 import type { DbInstance } from "./client.js";
 import { closeAuction, markAuctionLive } from "./auction-transitions.js";
-import { auctions, bids } from "./schema.js";
+import { auctions, bids, users } from "./schema.js";
 
 /** §5.1 step 1: short lock timeout so bids fail fast instead of queueing. */
 const LOCK_TIMEOUT = "3s";
@@ -81,10 +81,17 @@ export function createBidRepository(db: DbInstance): BidRepository {
               const inserted = await tx
                 .insert(bids)
                 .values({ auctionId, bidderId, amount, seq })
-                .returning({ id: bids.id });
+                .returning({ id: bids.id, acceptedAt: bids.acceptedAt });
               const bid = inserted[0];
               if (!bid) throw new Error("bid insert returned no row");
-              return bid;
+              const bidderRows = await tx
+                .select({ alias: users.alias })
+                .from(users)
+                .where(eq(users.id, bidderId))
+                .limit(1);
+              const bidder = bidderRows[0];
+              if (!bidder) throw new Error("bidder not found");
+              return { ...bid, bidderAlias: bidder.alias };
             },
 
             async applyAcceptedBid({ bidderId, newPrice, newClosesAt }) {

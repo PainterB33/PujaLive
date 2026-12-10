@@ -41,6 +41,26 @@ export interface AuctionRecord {
   sellerAlias: string;
   /** Joined from the winner's alias; null until the auction ends with a winner. */
   winnerAlias: string | null;
+  /** Joined from the current leader's alias; null while there are no bids. */
+  leaderAlias: string | null;
+}
+
+/** Public bid shape for the live room history (RNF-010: alias, never e-mail). */
+export interface RecentBid {
+  id: string;
+  bidderAlias: string;
+  amount: number;
+  seq: number;
+  acceptedAt: string;
+}
+
+/** Repository row for a bid joined with the bidder's public alias. */
+export interface RecentBidRecord {
+  id: string;
+  bidderAlias: string;
+  amount: number;
+  seq: number;
+  acceptedAt: Date;
 }
 
 export interface AuctionRepository {
@@ -82,6 +102,8 @@ export interface AuctionRepository {
     pageSize: number;
     now: Date;
   }): Promise<{ rows: AuctionRecord[]; total: number }>;
+  /** Latest accepted bids for the SSE snapshot, newest first (§5.3). */
+  listRecentBids(auctionId: string, limit: number): Promise<RecentBidRecord[]>;
 }
 
 /** Public auction shape: alias, never e-mail (RNF-010). */
@@ -108,6 +130,14 @@ export interface AuctionDetail extends PublicAuction {
   /** Server clock at response time; the client derives its countdown skew (§5.3). */
   serverNow: string;
   winnerAlias: string | null;
+  leaderAlias: string | null;
+}
+
+/** Initial payload sent once when a client opens the auction stream (§5.3). */
+export interface AuctionStreamSnapshot {
+  auction: AuctionDetail;
+  recentBids: RecentBid[];
+  viewers: number;
 }
 
 export interface AuctionListResult {
@@ -251,6 +281,15 @@ export class AuctionService {
     return toPublic(record, nowMs);
   }
 
+  private toDetail(record: AuctionRecord, nowMs: number): AuctionDetail {
+    return {
+      ...toPublic(record, nowMs),
+      serverNow: new Date(nowMs).toISOString(),
+      winnerAlias: record.winnerAlias,
+      leaderAlias: record.leaderAlias,
+    };
+  }
+
   /** RF-004 detail view; includes serverNow for the countdown (§5.3). */
   async getById(auctionId: string): Promise<AuctionDetail> {
     const nowMs = this.nowMs();
@@ -258,10 +297,32 @@ export class AuctionService {
     if (!record) {
       throw new UseCaseError(ERROR_CODES.NOT_FOUND, 404);
     }
+    return this.toDetail(record, nowMs);
+  }
+
+  /**
+   * SSE opening snapshot (§5.3): effective auction state, serverNow, the
+   * latest 20 accepted bids with public aliases and the current viewer count.
+   */
+  async getStreamSnapshot(auctionId: string, viewers: number): Promise<AuctionStreamSnapshot> {
+    const nowMs = this.nowMs();
+    const [record, recent] = await Promise.all([
+      this.deps.auctions.findById(auctionId),
+      this.deps.auctions.listRecentBids(auctionId, 20),
+    ]);
+    if (!record) {
+      throw new UseCaseError(ERROR_CODES.NOT_FOUND, 404);
+    }
     return {
-      ...toPublic(record, nowMs),
-      serverNow: new Date(nowMs).toISOString(),
-      winnerAlias: record.winnerAlias,
+      auction: this.toDetail(record, nowMs),
+      recentBids: recent.map((bid) => ({
+        id: bid.id,
+        bidderAlias: bid.bidderAlias,
+        amount: bid.amount,
+        seq: bid.seq,
+        acceptedAt: bid.acceptedAt.toISOString(),
+      })),
+      viewers,
     };
   }
 

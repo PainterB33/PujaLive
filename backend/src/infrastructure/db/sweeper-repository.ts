@@ -8,8 +8,18 @@ import { auctions, payments, sessions } from "./schema.js";
 /** Bound each pass so a huge backlog drains over several sweeps. */
 const BATCH_LIMIT = 500;
 
-const NONE: SweepTransition = { outcome: "none", winnerId: null, finalized: false };
-const SKIPPED: SweepTransition = { outcome: "skipped", winnerId: null, finalized: false };
+const NONE: SweepTransition = {
+  outcome: "none",
+  winnerId: null,
+  winnerAlias: null,
+  finalized: false,
+};
+const SKIPPED: SweepTransition = {
+  outcome: "skipped",
+  winnerId: null,
+  winnerAlias: null,
+  finalized: false,
+};
 
 /**
  * Postgres adapter for the §5.2 sweeper. Candidates are selected without a
@@ -59,12 +69,17 @@ export function createSweepRepository(db: DbInstance): SweepRepository {
         );
 
         if (status === "ended") {
-          const { winnerId, finalized } = await closeAuction(tx, row, row.closesAt, provider);
-          return { outcome: "ended", winnerId, finalized };
+          const { winnerId, winnerAlias, finalized } = await closeAuction(
+            tx,
+            row,
+            row.closesAt,
+            provider,
+          );
+          return { outcome: "ended", winnerId, winnerAlias, finalized };
         }
         if (status === "live" && row.status === "scheduled") {
           await markAuctionLive(tx, auctionId);
-          return { outcome: "live", winnerId: null, finalized: false };
+          return { outcome: "live", winnerId: null, winnerAlias: null, finalized: false };
         }
         return NONE;
       });

@@ -17,9 +17,14 @@ import type { AppLogger, AuctionEvent, Clock, EventPublisher } from "./ports.js"
  */
 
 export type SweepTransition =
-  | { outcome: "live"; winnerId: null; finalized: false }
-  | { outcome: "ended"; winnerId: string | null; finalized: boolean }
-  | { outcome: "none" | "skipped"; winnerId: null; finalized: false };
+  | { outcome: "live"; winnerId: null; winnerAlias: null; finalized: false }
+  | {
+      outcome: "ended";
+      winnerId: string | null;
+      winnerAlias: string | null;
+      finalized: boolean;
+    }
+  | { outcome: "none" | "skipped"; winnerId: null; winnerAlias: null; finalized: false };
 
 export interface SweepRepository {
   /** Ids of auctions that may need a transition at `now` (bounded batch). */
@@ -95,7 +100,7 @@ export class StateSweeper {
             pendingEvents.push({
               type: "status",
               auctionId,
-              data: { status: "ended", winnerId: transition.winnerId },
+              data: { status: "ended", winnerAlias: transition.winnerAlias },
             });
           }
         } catch (err) {

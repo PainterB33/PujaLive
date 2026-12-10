@@ -2,8 +2,7 @@ import type { AuctionEvent, EventPublisher } from "../../application/ports.js";
 
 /**
  * In-memory EventPublisher (§3.2 fake adapter): collects every published
- * event so tests and local runs can assert on them. The real adapter — the
- * SSE hub — arrives in F3 and implements the same port.
+ * event so tests can assert on them. The real adapter is SseHub.
  */
 export class CollectingEventPublisher implements EventPublisher {
   readonly events: AuctionEvent[] = [];

@@ -9,23 +9,21 @@ only.
 - **Docs:** [Architecture](docs/) · [ADRs](docs/adr) · [Evidence](docs/evidence)
 - **License:** [MIT](LICENSE)
 
-> Status: **Phase F2 (bidding core & closing)** — accounts, auction
-> publishing/listing, photos, consistent bidding (`POST /auctions/:id/bids`),
-> automatic closing with winner + pending payment, and the derived-state
-> sweeper are live. Realtime rooms (SSE), payments and email arrive in later
-> phases.
+> Status: **Phase F3 (live room)** — accounts, auction publishing/listing,
+> photos, consistent bidding, automatic closing and the SSE stream backend are
+> live. The room UI, payments and email arrive in later phases.
 
 ## Features
 
-Implemented in F0 + F1 + F2:
+Implemented in F0 + F1 + F2 + the F3 stream backend:
 
 - Same-origin deployment: one Docker image serves the REST API **and** the
   Angular SPA (API under `/api`, SPA fallback to `index.html`).
 - `GET /api/health` → `{ status, db, time }` (used as the Render health check).
 - `GET /config.json` → runtime frontend config (`apiBaseUrl`), no build-time
   URLs.
-- Temporary SSE stream `GET /api/health/stream` proving encrypted real-time
-  connectivity (replaced by the live auction hub in F3).
+- Auction SSE stream `GET /api/auctions/:id/stream` (snapshot, `bid`,
+  `status`, `viewers`, heartbeat) backed by the in-memory `SseHub`.
 - Database sessions-ready schema foundation: Drizzle + versioned SQL
   migrations applied at boot under a Postgres advisory lock.
 - i18n: Transloco with `es`/`en`, runtime language switch, self-hosted
@@ -107,7 +105,7 @@ enforced by `backend/test/architecture.test.ts` in CI.
 | Pure domain + value objects        | `backend/src/domain/` (`Money` in F1)                    | Rules RN-xx testable without IO                    |
 | Config by environment (12-factor)  | `backend/src/config/env.ts`                              | Same artifact runs anywhere; fails fast on bad env |
 | Test doubles (fakes)               | `backend/test/`, fake adapters                           | Deterministic tests, no network                    |
-| SSE pub/sub hub                    | `backend/src/infrastructure/sse/` _(F3)_                 | Fan-out live events to connected clients           |
+| SSE pub/sub hub                    | `backend/src/infrastructure/sse/sse-hub.ts`              | Fan-out live events to connected clients           |
 | Feature folders + signals          | `frontend/src/app/features/`, `core/`                    | Angular standalone, signal-based UI state          |
 | Self-hosted design tokens          | `frontend/src/styles/`                                   | Closed palette/typography, no CDN (CSP `self`)     |
 | Domain events after commit         | `backend/src/application/bids.ts`, `sweeper.ts`          | Clients never see uncommitted state                |
