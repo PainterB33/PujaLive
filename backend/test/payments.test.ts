@@ -164,6 +164,50 @@ describe("StripePaymentGateway", () => {
       quantity: 1,
       price_data: { currency: "cop", unit_amount: 15000000 },
     });
+    // No expiresAt requested → Stripe's default 24 h window.
+    expect(params?.expires_at).toBeGreaterThan(Math.floor(Date.now() / 1000) + 23 * 3600);
+  });
+
+  it("caps expires_at at the payment due date", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+      const dueAt = new Date("2026-12-11T10:00:00Z"); // 22 h ahead, inside the window
+      const create = vi.fn<CreateFn>(() =>
+        Promise.resolve({ id: "cs_test_1", url: "https://checkout.stripe.com/x" }),
+      );
+      const client = makeClient({ create });
+
+      await gateway(client).createCheckoutSession({ ...request, expiresAt: dueAt });
+
+      expect(create.mock.calls[0]?.[0]?.expires_at).toBe(Math.floor(dueAt.getTime() / 1000));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clamps expires_at to Stripe's 30-minute minimum", async () => {
+    vi.useFakeTimers();
+    try {
+      const now = new Date("2026-12-10T12:00:00Z");
+      vi.setSystemTime(now);
+      const create = vi.fn<CreateFn>(() =>
+        Promise.resolve({ id: "cs_test_1", url: "https://checkout.stripe.com/x" }),
+      );
+      const client = makeClient({ create });
+
+      // due_at in 5 min: Stripe cannot expire sooner than 30 min → clamped.
+      await gateway(client).createCheckoutSession({
+        ...request,
+        expiresAt: new Date(now.getTime() + 5 * 60_000),
+      });
+
+      expect(create.mock.calls[0]?.[0]?.expires_at).toBe(
+        Math.floor((now.getTime() + 30 * 60_000) / 1000),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("throws when Stripe returns no checkout url", async () => {

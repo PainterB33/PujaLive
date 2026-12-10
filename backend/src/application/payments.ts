@@ -109,6 +109,10 @@ export class PaymentService {
         productName: payment.auctionTitle,
         successUrl: `${this.deps.appBaseUrl}/auctions/${auctionId}?payment=success`,
         cancelUrl: `${this.deps.appBaseUrl}/auctions/${auctionId}?payment=cancel`,
+        // Cap the hosted checkout at due_at so it cannot outlive the payment
+        // window (RN-09): a session created near expiry must not stay payable
+        // after the payment is marked `expired`.
+        expiresAt: payment.dueAt,
       });
       await this.deps.payments.attachCheckoutSession(payment.id, session.id, now);
 

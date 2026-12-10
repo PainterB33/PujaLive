@@ -70,6 +70,12 @@ export interface CheckoutSessionRequest {
   productName: string;
   successUrl: string;
   cancelUrl: string;
+  /**
+   * Latest acceptable payment moment (payment `due_at`, RN-09). Providers
+   * with expiring checkout sessions should cap the session at this instant
+   * so a late payment can never be captured after the payment expired.
+   */
+  expiresAt?: Date;
 }
 
 export interface CheckoutSession {

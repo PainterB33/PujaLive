@@ -76,6 +76,11 @@ export function normalizeStripeEvent(event: Stripe.Event): PaymentWebhookEvent {
  * Stripe adapter (§5.4): hosted Checkout in COP, webhook signature verified
  * with the endpoint secret. Test-mode keys only — enforced by env config.
  */
+// Stripe Checkout sessions may expire 30 min to 24 h after creation; outside
+// that window the API rejects `expires_at`, so the requested instant is clamped.
+const SESSION_MIN_TTL_MS = 30 * 60_000;
+const SESSION_MAX_TTL_MS = 24 * 60 * 60_000;
+
 export class StripePaymentGateway implements PaymentGateway {
   private readonly client: StripeGatewayClient;
 
@@ -88,6 +93,12 @@ export class StripePaymentGateway implements PaymentGateway {
       payment_id: request.paymentId,
       auction_id: request.auctionId,
     };
+    const nowMs = Date.now();
+    const desiredMs = request.expiresAt?.getTime() ?? nowMs + SESSION_MAX_TTL_MS;
+    const expiresMs = Math.min(
+      Math.max(desiredMs, nowMs + SESSION_MIN_TTL_MS),
+      nowMs + SESSION_MAX_TTL_MS,
+    );
     const session = await this.client.checkout.sessions.create({
       mode: "payment",
       client_reference_id: request.paymentId,
@@ -106,6 +117,7 @@ export class StripePaymentGateway implements PaymentGateway {
       payment_intent_data: { metadata },
       success_url: request.successUrl,
       cancel_url: request.cancelUrl,
+      expires_at: Math.floor(expiresMs / 1000),
     });
 
     if (!session.url) {

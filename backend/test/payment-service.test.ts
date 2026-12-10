@@ -78,10 +78,14 @@ class InMemoryPaymentRepository implements PaymentRepository {
   }
 }
 
-function makeService(repo: InMemoryPaymentRepository, logger?: PaymentServiceDeps["logger"]) {
+function makeService(
+  repo: InMemoryPaymentRepository,
+  logger?: PaymentServiceDeps["logger"],
+  gateway = new FakePaymentGateway({ checkoutUrlBase: "https://app.test" }),
+) {
   return new PaymentService({
     payments: repo,
-    gateway: new FakePaymentGateway({ checkoutUrlBase: "https://app.test" }),
+    gateway,
     provider: "fake",
     appBaseUrl: "https://app.test",
     clock: { now: () => NOW },
@@ -106,13 +110,18 @@ describe("PaymentService.pay", () => {
   it("returns a checkout URL for the winner and stores the session ref", async () => {
     const repo = new InMemoryPaymentRepository();
     repo.seed(makePayment());
-    const service = makeService(repo);
+    const gateway = new FakePaymentGateway({ checkoutUrlBase: "https://app.test" });
+    const service = makeService(repo, undefined, gateway);
 
     const result = await service.pay(WINNER_ID, AUCTION_ID);
 
     expect(result.paymentId).toBe("pay-1");
     expect(result.checkoutUrl).toContain("/api/payments/fake/");
     expect(repo.rows.get("pay-1")?.providerRef).toBe(result.sessionId);
+
+    // The checkout session is capped at due_at so it cannot outlive RN-09.
+    const session = gateway.getCheckoutSession(result.sessionId);
+    expect(session?.expiresAt).toEqual(repo.rows.get("pay-1")?.dueAt);
   });
 
   it("rejects a non-winner with FORBIDDEN", async () => {
