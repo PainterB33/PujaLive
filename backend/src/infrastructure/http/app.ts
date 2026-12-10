@@ -20,6 +20,7 @@ import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
 import { ERROR_CODES, isErrorCode } from "../../domain/errors.js";
 import type { SseHub } from "../sse/sse-hub.js";
+import type { FakePaymentGateway } from "../payments/fake-payment-gateway.js";
 import { registerAuctionRoutes } from "./auction-routes.js";
 import { registerAuctionStreamRoutes } from "./auction-stream-routes.js";
 import { registerAuthRoutes } from "./auth-routes.js";
@@ -41,7 +42,7 @@ export interface AppDependencies {
   /** Auction + bid use cases and photo storage; requires `auth` for session checks. */
   auctions?: { service: AuctionService; bids: BidService; photoStorage: PhotoStorage };
   /** Payment use case (§5.4); requires `auth` for the winner-only pay route. */
-  payments?: PaymentService;
+  payments?: { service: PaymentService; fakeGateway?: FakePaymentGateway };
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -132,7 +133,11 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   }
 
   if (deps.auth && deps.payments) {
-    await registerPaymentRoutes(app, { payments: deps.payments, auth: deps.auth });
+    await registerPaymentRoutes(app, {
+      payments: deps.payments.service,
+      auth: deps.auth,
+      fakeGateway: deps.payments.fakeGateway,
+    });
   }
 
   if (deps.auctions && deps.sseHub) {

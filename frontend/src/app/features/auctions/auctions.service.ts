@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { RuntimeConfigService } from '../../core/config/runtime-config.service';
-import type { Auction, AuctionDetail, AuctionListQuery, AuctionListResult } from './auction.model';
+import type {
+  Auction,
+  AuctionDetail,
+  AuctionListQuery,
+  AuctionListResult,
+  CheckoutRedirect,
+} from './auction.model';
 
 /** Payload sent as multipart form fields (snake_case, matches the API). */
 export interface AuctionFormPayload {
@@ -80,5 +86,10 @@ export class AuctionsService {
 
   placeBid(id: string, amount: number): Observable<AcceptedBid> {
     return this.http.post<AcceptedBid>(this.url(`/${id}/bids`), { amount });
+  }
+
+  /** Winner-only (§5.4): returns the hosted checkout URL to redirect to. */
+  pay(id: string): Observable<CheckoutRedirect> {
+    return this.http.post<CheckoutRedirect>(this.url(`/${id}/pay`), {});
   }
 }

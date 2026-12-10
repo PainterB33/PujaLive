@@ -17,6 +17,7 @@ import { createSweepRepository } from "./infrastructure/db/sweeper-repository.js
 import { createUserRepository } from "./infrastructure/db/user-repository.js";
 import { buildApp } from "./infrastructure/http/app.js";
 import { createPaymentGateway } from "./infrastructure/payments/payment-gateway.js";
+import { FakePaymentGateway } from "./infrastructure/payments/fake-payment-gateway.js";
 import { createPhotoStorage } from "./infrastructure/photos/photo-storage.js";
 import { CryptoRandomSource } from "./infrastructure/security/crypto-random.js";
 import { Argon2PasswordHasher } from "./infrastructure/security/password-hasher.js";
@@ -88,9 +89,10 @@ async function start(): Promise<void> {
     logger: appLogger,
   });
 
+  const paymentGateway = createPaymentGateway(env);
   const payments = new PaymentService({
     payments: createPaymentRepository(db.db),
-    gateway: createPaymentGateway(env),
+    gateway: paymentGateway,
     provider: env.PAYMENT_PROVIDER,
     appBaseUrl: env.APP_BASE_URL,
     clock,
@@ -103,7 +105,10 @@ async function start(): Promise<void> {
     onClose: db.close,
     auth,
     auctions: { service: auctions, bids, photoStorage: createPhotoStorage(env) },
-    payments,
+    payments: {
+      service: payments,
+      fakeGateway: paymentGateway instanceof FakePaymentGateway ? paymentGateway : undefined,
+    },
     sseHub: events,
   });
   logTarget.app = app;

@@ -1,7 +1,7 @@
 import { isPaidWebhookEvent, isPaymentPayable } from "../domain/payment.js";
 import { ERROR_CODES } from "../domain/errors.js";
 import { UseCaseError } from "./errors.js";
-import type { AppLogger, Clock, PaymentGateway } from "./ports.js";
+import type { AppLogger, Clock, PaymentGateway, PaymentWebhookEvent } from "./ports.js";
 
 /**
  * Payment use cases (§5.4, RN-09, RNF-015).
@@ -151,7 +151,14 @@ export class PaymentService {
       );
       return "rejected";
     }
+    return this.processVerifiedEvent(event);
+  }
 
+  /**
+   * Applies an already verified provider event (§5.4). Also used by the fake
+   * checkout endpoint, which synthesizes the event locally — test money only.
+   */
+  async processVerifiedEvent(event: PaymentWebhookEvent): Promise<WebhookOutcome> {
     const outcome = await this.deps.payments.withPaymentTx(async (tx): Promise<WebhookOutcome> => {
       // Idempotency first (§5.4): a repeated provider event never reprocesses.
       const isNew = await tx.recordEvent(this.deps.provider, event.id);

@@ -86,6 +86,7 @@ function auctionDetail(overrides: Partial<AuctionDetail> = {}): AuctionDetail {
     serverNow: '2026-01-01T00:01:00.000Z',
     winnerAlias: null,
     leaderAlias: 'bidder-1',
+    payment: null,
     ...overrides,
   };
 }

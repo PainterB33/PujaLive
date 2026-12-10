@@ -58,19 +58,24 @@ const BASE_TEST_ENV = {
 };
 
 function makeApp(repo: InMemoryPaymentRepository) {
+  const gateway = new FakePaymentGateway({ checkoutUrlBase: "http://localhost:3000" });
   const service = new PaymentService({
     payments: repo,
-    gateway: new FakePaymentGateway({ checkoutUrlBase: "http://localhost:3000" }),
+    gateway,
     provider: "fake",
     appBaseUrl: "http://localhost:3000",
     clock: { now: () => NOW },
   });
-  // Only the webhook route is exercised here; the pay route needs a real
-  // session, so a stub auth that always resolves to anonymous is enough.
+  // Only the webhook/fake-checkout routes are exercised here; the pay route
+  // needs a real session, so a stub auth that resolves anonymous is enough.
   const auth = {
     getUserByToken: () => Promise.resolve(null),
   } as unknown as AuthService;
-  return buildApp({ env: parseEnv(BASE_TEST_ENV), payments: service, auth });
+  return buildApp({
+    env: parseEnv(BASE_TEST_ENV),
+    payments: { service, fakeGateway: gateway },
+    auth,
+  });
 }
 
 describe("POST /api/webhooks/stripe", () => {
@@ -129,6 +134,111 @@ describe("POST /api/webhooks/stripe", () => {
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: { code: "INVALID_SIGNATURE" } });
 
+    await app.close();
+  });
+});
+
+describe("GET /api/payments/fake/:sessionId", () => {
+  function seedPayment(repo: InMemoryPaymentRepository): void {
+    repo.rows.set("pay-1", {
+      id: "pay-1",
+      auctionId: "auction-1",
+      winnerId: "user-winner",
+      amount: 150000,
+      status: "pending",
+      provider: "fake",
+      providerRef: null,
+      dueAt: new Date(NOW.getTime() + 1000),
+      auctionTitle: "Switch",
+    });
+  }
+
+  it("settles the payment and redirects to the success URL", async () => {
+    const repo = new InMemoryPaymentRepository();
+    seedPayment(repo);
+    const gateway = new FakePaymentGateway({ checkoutUrlBase: "http://localhost:3000" });
+    const session = await gateway.createCheckoutSession({
+      paymentId: "pay-1",
+      auctionId: "auction-1",
+      amountCop: 150000,
+      productName: "Switch",
+      successUrl: "http://localhost:3000/auctions/auction-1?payment=success",
+      cancelUrl: "http://localhost:3000/auctions/auction-1?payment=cancel",
+    });
+
+    const service = new PaymentService({
+      payments: repo,
+      gateway,
+      provider: "fake",
+      appBaseUrl: "http://localhost:3000",
+      clock: { now: () => NOW },
+    });
+    const auth = {
+      getUserByToken: () => Promise.resolve(null),
+    } as unknown as AuthService;
+    const app = await buildApp({
+      env: parseEnv(BASE_TEST_ENV),
+      payments: { service, fakeGateway: gateway },
+      auth,
+    });
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/payments/fake/${session.id}`,
+    });
+
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("http://localhost:3000/auctions/auction-1?payment=success");
+    expect(repo.rows.get("pay-1")?.status).toBe("paid");
+
+    await app.close();
+  });
+
+  it("redirects to the cancel URL without settling on ?result=cancel", async () => {
+    const repo = new InMemoryPaymentRepository();
+    seedPayment(repo);
+    const gateway = new FakePaymentGateway({ checkoutUrlBase: "http://localhost:3000" });
+    const session = await gateway.createCheckoutSession({
+      paymentId: "pay-1",
+      auctionId: "auction-1",
+      amountCop: 150000,
+      productName: "Switch",
+      successUrl: "http://localhost:3000/auctions/auction-1?payment=success",
+      cancelUrl: "http://localhost:3000/auctions/auction-1?payment=cancel",
+    });
+
+    const service = new PaymentService({
+      payments: repo,
+      gateway,
+      provider: "fake",
+      appBaseUrl: "http://localhost:3000",
+      clock: { now: () => NOW },
+    });
+    const auth = {
+      getUserByToken: () => Promise.resolve(null),
+    } as unknown as AuthService;
+    const app = await buildApp({
+      env: parseEnv(BASE_TEST_ENV),
+      payments: { service, fakeGateway: gateway },
+      auth,
+    });
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/payments/fake/${session.id}?result=cancel`,
+    });
+
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("http://localhost:3000/auctions/auction-1?payment=cancel");
+    expect(repo.rows.get("pay-1")?.status).toBe("pending");
+
+    await app.close();
+  });
+
+  it("returns 404 for an unknown fake session", async () => {
+    const app = await makeApp(new InMemoryPaymentRepository());
+    const res = await app.inject({ method: "GET", url: "/api/payments/fake/cs_fake_999" });
+    expect(res.statusCode).toBe(404);
     await app.close();
   });
 });

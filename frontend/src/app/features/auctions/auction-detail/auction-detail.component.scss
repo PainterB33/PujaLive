@@ -230,6 +230,28 @@
   text-align: right;
 }
 
+.payment-notice,
+.payment-card {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-w) solid var(--ink);
+  background: var(--surface);
+}
+
+.payment-notice {
+  margin: 0 0 var(--space-4);
+  font-weight: 600;
+}
+
+.payment-card {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+}
+
+.payment-card h2 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-3);
+}
+
 .lot-actions {
   margin-top: var(--space-4);
   display: flex;
