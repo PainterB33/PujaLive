@@ -223,6 +223,7 @@ export class PaymentService {
         event: "payment.webhook",
         provider: this.deps.provider,
         eventId: event.id,
+        paymentId: event.metadata.payment_id ?? null,
         type: event.type,
         outcome,
       },

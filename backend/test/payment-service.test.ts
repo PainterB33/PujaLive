@@ -3,6 +3,7 @@ import {
   PaymentService,
   type AuctionPayment,
   type PaymentRepository,
+  type PaymentServiceDeps,
   type PaymentTx,
 } from "../src/application/payments.js";
 import { FakePaymentGateway } from "../src/infrastructure/payments/fake-payment-gateway.js";
@@ -77,13 +78,14 @@ class InMemoryPaymentRepository implements PaymentRepository {
   }
 }
 
-function makeService(repo: InMemoryPaymentRepository) {
+function makeService(repo: InMemoryPaymentRepository, logger?: PaymentServiceDeps["logger"]) {
   return new PaymentService({
     payments: repo,
     gateway: new FakePaymentGateway({ checkoutUrlBase: "https://app.test" }),
     provider: "fake",
     appBaseUrl: "https://app.test",
     clock: { now: () => NOW },
+    logger,
   });
 }
 
@@ -232,5 +234,89 @@ describe("PaymentService.handleWebhook", () => {
     const service = makeService(new InMemoryPaymentRepository());
     expect(await service.handleWebhook("not json", "sig")).toBe("rejected");
     expect(await service.handleWebhook("{}", "sig")).toBe("rejected");
+  });
+});
+
+describe("payment records (RNF-015)", () => {
+  function fakeLogger() {
+    const entries: { level: string; fields: Record<string, unknown>; message: string }[] = [];
+    return {
+      entries,
+      logger: {
+        info: (fields: Record<string, unknown>, message: string) =>
+          entries.push({ level: "info", fields, message }),
+        warn: (fields: Record<string, unknown>, message: string) =>
+          entries.push({ level: "warn", fields, message }),
+        error: (fields: Record<string, unknown>, message: string) =>
+          entries.push({ level: "error", fields, message }),
+      },
+    };
+  }
+
+  it("logs payment.checkout_created with ids on a successful pay", async () => {
+    const repo = new InMemoryPaymentRepository();
+    repo.seed(makePayment());
+    const { logger, entries } = fakeLogger();
+    const service = makeService(repo, logger);
+
+    const result = await service.pay(WINNER_ID, AUCTION_ID);
+
+    const record = entries.find((e) => e.fields.event === "payment.checkout_created");
+    expect(record?.level).toBe("info");
+    expect(record?.fields).toMatchObject({
+      paymentId: "pay-1",
+      auctionId: AUCTION_ID,
+      winnerId: WINNER_ID,
+      sessionId: result.sessionId,
+    });
+  });
+
+  it("logs payment.rejected with the reason code when pay is refused", async () => {
+    const repo = new InMemoryPaymentRepository();
+    repo.seed(makePayment());
+    const { logger, entries } = fakeLogger();
+    const service = makeService(repo, logger);
+
+    await expect(service.pay(OTHER_ID, AUCTION_ID)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    const record = entries.find((e) => e.fields.event === "payment.rejected");
+    expect(record?.level).toBe("warn");
+    expect(record?.fields).toMatchObject({
+      auctionId: AUCTION_ID,
+      userId: OTHER_ID,
+      code: "FORBIDDEN",
+    });
+    for (const key of Object.keys(record?.fields ?? {})) {
+      expect(["password", "token", "cookie", "email", "authorization"]).not.toContain(key);
+    }
+  });
+
+  it("logs payment.webhook with paymentId and outcome for processed events", async () => {
+    const repo = new InMemoryPaymentRepository();
+    repo.seed(makePayment());
+    const { logger, entries } = fakeLogger();
+    const service = makeService(repo, logger);
+
+    await service.handleWebhook(webhookBody(), "sig");
+
+    const record = entries.find((e) => e.fields.event === "payment.webhook");
+    expect(record?.fields).toMatchObject({
+      eventId: "evt_1",
+      paymentId: "pay-1",
+      outcome: "processed",
+    });
+  });
+
+  it("logs payment.webhook_rejected when the signature check fails", async () => {
+    const { logger, entries } = fakeLogger();
+    const service = makeService(new InMemoryPaymentRepository(), logger);
+
+    await service.handleWebhook("not json", "sig");
+
+    const record = entries.find((e) => e.fields.event === "payment.webhook_rejected");
+    expect(record?.level).toBe("warn");
+    expect(record?.fields).toMatchObject({ provider: "fake" });
   });
 });
