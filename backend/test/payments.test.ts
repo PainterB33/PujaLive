@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
 import { FakePaymentGateway } from "../src/infrastructure/payments/fake-payment-gateway.js";
@@ -235,5 +236,52 @@ describe("StripePaymentGateway", () => {
 
     expect(gateway(client).parseWebhookEvent("{}", "bad_sig")).toBeNull();
     expect(gateway(client).parseWebhookEvent("{}", undefined)).toBeNull();
+  });
+});
+
+/**
+ * Real `constructEvent` from the stripe SDK — signature verification is local
+ * crypto, no network needed. Guards the exact production code path.
+ */
+describe("StripePaymentGateway real signature verification", () => {
+  const secret = "whsec_test_secret";
+  const payload = JSON.stringify({
+    id: "evt_real_1",
+    type: "checkout.session.completed",
+    data: { object: sessionObject },
+  });
+
+  function sign(body: string, signingSecret: string, timestamp = Math.floor(Date.now() / 1000)) {
+    const v1 = createHmac("sha256", signingSecret).update(`${timestamp}.${body}`).digest("hex");
+    return `t=${timestamp},v1=${v1}`;
+  }
+
+  function realGateway(logger?: ConstructorParameters<typeof StripePaymentGateway>[0]["logger"]) {
+    return new StripePaymentGateway({ secretKey: "sk_test_x", webhookSecret: secret, logger });
+  }
+
+  it("accepts a correctly signed payload", () => {
+    const event = realGateway().parseWebhookEvent(payload, sign(payload, secret));
+    expect(event).toMatchObject({ id: "evt_real_1", sessionId: "cs_test_1", amountCop: 150000 });
+  });
+
+  it("rejects a payload signed with a different secret and logs the reason", () => {
+    const entries: { fields: Record<string, unknown> }[] = [];
+    const logger = {
+      info: () => {},
+      warn: (fields: Record<string, unknown>) => entries.push({ fields }),
+      error: () => {},
+    };
+    const event = realGateway(logger).parseWebhookEvent(payload, sign(payload, "whsec_wrong"));
+
+    expect(event).toBeNull();
+    expect(entries[0]?.fields).toMatchObject({ reason: "signature_verification_failed" });
+    expect(String(entries[0]?.fields.error)).toContain("signature");
+  });
+
+  it("rejects a tampered payload even with a valid signature for the original", () => {
+    const header = sign(payload, secret);
+    const tampered = payload.replace("evt_real_1", "evt_fake_9");
+    expect(realGateway().parseWebhookEvent(tampered, header)).toBeNull();
   });
 });

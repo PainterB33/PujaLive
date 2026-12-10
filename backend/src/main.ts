@@ -89,7 +89,7 @@ async function start(): Promise<void> {
     logger: appLogger,
   });
 
-  const paymentGateway = createPaymentGateway(env);
+  const paymentGateway = createPaymentGateway(env, appLogger);
   const payments = new PaymentService({
     payments: createPaymentRepository(db.db),
     gateway: paymentGateway,
