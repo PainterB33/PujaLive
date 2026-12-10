@@ -23,6 +23,12 @@ export const ERROR_CODES = {
   BID_TOO_LATE: "BID_TOO_LATE",
   /** The auction row stayed locked past lock_timeout; the client may retry. */
   AUCTION_BUSY: "AUCTION_BUSY",
+  // Payments (§5.4, RN-09)
+  PAYMENT_NOT_FOUND: "PAYMENT_NOT_FOUND",
+  PAYMENT_EXPIRED: "PAYMENT_EXPIRED",
+  PAYMENT_ALREADY_PAID: "PAYMENT_ALREADY_PAID",
+  /** Webhook rejected: missing or invalid provider signature. */
+  INVALID_SIGNATURE: "INVALID_SIGNATURE",
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
