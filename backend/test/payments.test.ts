@@ -31,7 +31,7 @@ describe("FakePaymentGateway", () => {
     });
   });
 
-  it("parses a JSON webhook event", () => {
+  it("parses a JSON webhook event", async () => {
     const gateway = new FakePaymentGateway({ checkoutUrlBase: "https://app.example" });
     const body = JSON.stringify({
       id: "evt_1",
@@ -43,7 +43,7 @@ describe("FakePaymentGateway", () => {
       metadata: { payment_id: "pay_123", auction_id: "auc_456" },
     });
 
-    const event = gateway.parseWebhookEvent(body, undefined);
+    const event = await gateway.parseWebhookEvent(body, undefined);
     expect(event).toMatchObject({
       id: "evt_1",
       type: "checkout.session.completed",
@@ -55,11 +55,11 @@ describe("FakePaymentGateway", () => {
     });
   });
 
-  it("rejects malformed webhook bodies", () => {
+  it("rejects malformed webhook bodies", async () => {
     const gateway = new FakePaymentGateway({ checkoutUrlBase: "https://app.example" });
-    expect(gateway.parseWebhookEvent("not json", undefined)).toBeNull();
-    expect(gateway.parseWebhookEvent("{}", undefined)).toBeNull();
-    expect(gateway.parseWebhookEvent(JSON.stringify({ id: "evt" }), undefined)).toBeNull();
+    expect(await gateway.parseWebhookEvent("not json", undefined)).toBeNull();
+    expect(await gateway.parseWebhookEvent("{}", undefined)).toBeNull();
+    expect(await gateway.parseWebhookEvent(JSON.stringify({ id: "evt" }), undefined)).toBeNull();
   });
 });
 
@@ -115,6 +115,7 @@ describe("StripePaymentGateway", () => {
   const makeClient = (overrides?: {
     create?: CreateFn;
     constructEvent?: ConstructFn;
+    parseEventNotification?: StripeGatewayClient["parseEventNotification"];
   }): StripeGatewayClient => {
     const create: CreateFn =
       overrides?.create ??
@@ -128,6 +129,7 @@ describe("StripePaymentGateway", () => {
     return {
       checkout: { sessions: { create } },
       webhooks: { constructEvent },
+      parseEventNotification: overrides?.parseEventNotification,
     };
   };
 
@@ -218,24 +220,83 @@ describe("StripePaymentGateway", () => {
     await expect(gateway(client).createCheckoutSession(request)).rejects.toThrow("without a url");
   });
 
-  it("parses a webhook event with a valid signature", () => {
+  it("parses a webhook event with a valid signature", async () => {
     const constructEvent = vi.fn<ConstructFn>(() => stripeEvent(sessionObject));
     const client = makeClient({ constructEvent });
 
-    const event = gateway(client).parseWebhookEvent('{"id":"evt_1"}', "sig_header");
+    const event = await gateway(client).parseWebhookEvent('{"id":"evt_1"}', "sig_header");
 
     expect(constructEvent).toHaveBeenCalledWith('{"id":"evt_1"}', "sig_header", "whsec_x");
     expect(event).toMatchObject({ id: "evt_1", sessionId: "cs_test_1", amountCop: 150000 });
   });
 
-  it("rejects webhooks with missing or invalid signatures", () => {
+  it("rejects webhooks with missing or invalid signatures", async () => {
     const constructEvent = vi.fn<ConstructFn>(() => {
       throw new Error("No signatures found matching the expected signature");
     });
     const client = makeClient({ constructEvent });
 
-    expect(gateway(client).parseWebhookEvent("{}", "bad_sig")).toBeNull();
-    expect(gateway(client).parseWebhookEvent("{}", undefined)).toBeNull();
+    expect(await gateway(client).parseWebhookEvent("{}", "bad_sig")).toBeNull();
+    expect(await gateway(client).parseWebhookEvent("{}", undefined)).toBeNull();
+  });
+
+  it("resolves a thin event (Events v2) via fetchRelatedObject", async () => {
+    const thinPayload = JSON.stringify({
+      id: "evt_thin_1",
+      object: "v2.core.event",
+      type: "v1.checkout.session.completed",
+      related_object: { id: "cs_test_1", type: "checkout.session" },
+    });
+    const fetchRelatedObject = vi.fn(() => Promise.resolve(sessionObject));
+    const parseEventNotification = vi.fn(() => ({
+      id: "evt_thin_1",
+      type: "v1.checkout.session.completed",
+      fetchRelatedObject,
+    }));
+    const client = makeClient({
+      // constructEvent must NOT be used for thin payloads.
+      constructEvent: vi.fn<ConstructFn>(() => {
+        throw new Error("thin event notification");
+      }),
+      parseEventNotification,
+    });
+
+    const event = await gateway(client).parseWebhookEvent(thinPayload, "sig_header");
+
+    expect(parseEventNotification).toHaveBeenCalledWith(thinPayload, "sig_header", "whsec_x");
+    expect(fetchRelatedObject).toHaveBeenCalledOnce();
+    expect(event).toMatchObject({
+      id: "evt_thin_1",
+      type: "checkout.session.completed",
+      sessionId: "cs_test_1",
+      paymentStatus: "paid",
+      amountCop: 150000,
+      currency: "cop",
+      metadata: { payment_id: "pay_123", auction_id: "auc_456" },
+    });
+  });
+
+  it("does not fetch the related object for non-checkout thin events", async () => {
+    const thinPayload = JSON.stringify({
+      id: "evt_thin_2",
+      object: "v2.core.event",
+      type: "v1.charge.succeeded",
+      related_object: { id: "ch_1", type: "charge" },
+    });
+    const fetchRelatedObject = vi.fn(() => Promise.resolve({}));
+    const client = makeClient({
+      parseEventNotification: vi.fn(() => ({
+        id: "evt_thin_2",
+        type: "v1.charge.succeeded",
+        fetchRelatedObject,
+      })),
+    });
+
+    const event = await gateway(client).parseWebhookEvent(thinPayload, "sig_header");
+
+    expect(fetchRelatedObject).not.toHaveBeenCalled();
+    expect(event).toMatchObject({ id: "evt_thin_2", type: "charge.succeeded" });
+    expect(event?.amountCop).toBeNull();
   });
 });
 
@@ -260,28 +321,31 @@ describe("StripePaymentGateway real signature verification", () => {
     return new StripePaymentGateway({ secretKey: "sk_test_x", webhookSecret: secret, logger });
   }
 
-  it("accepts a correctly signed payload", () => {
-    const event = realGateway().parseWebhookEvent(payload, sign(payload, secret));
+  it("accepts a correctly signed payload", async () => {
+    const event = await realGateway().parseWebhookEvent(payload, sign(payload, secret));
     expect(event).toMatchObject({ id: "evt_real_1", sessionId: "cs_test_1", amountCop: 150000 });
   });
 
-  it("rejects a payload signed with a different secret and logs the reason", () => {
+  it("rejects a payload signed with a different secret and logs the reason", async () => {
     const entries: { fields: Record<string, unknown> }[] = [];
     const logger = {
       info: () => {},
       warn: (fields: Record<string, unknown>) => entries.push({ fields }),
       error: () => {},
     };
-    const event = realGateway(logger).parseWebhookEvent(payload, sign(payload, "whsec_wrong"));
+    const event = await realGateway(logger).parseWebhookEvent(
+      payload,
+      sign(payload, "whsec_wrong"),
+    );
 
     expect(event).toBeNull();
     expect(entries[0]?.fields).toMatchObject({ reason: "signature_verification_failed" });
     expect(String(entries[0]?.fields.error)).toContain("signature");
   });
 
-  it("rejects a tampered payload even with a valid signature for the original", () => {
+  it("rejects a tampered payload even with a valid signature for the original", async () => {
     const header = sign(payload, secret);
     const tampered = payload.replace("evt_real_1", "evt_fake_9");
-    expect(realGateway().parseWebhookEvent(tampered, header)).toBeNull();
+    expect(await realGateway().parseWebhookEvent(tampered, header)).toBeNull();
   });
 });

@@ -54,20 +54,20 @@ export class FakePaymentGateway implements PaymentGateway {
   parseWebhookEvent(
     rawBody: string,
     _signatureHeader: string | undefined,
-  ): PaymentWebhookEvent | null {
+  ): Promise<PaymentWebhookEvent | null> {
     let parsed: unknown;
     try {
       parsed = JSON.parse(rawBody);
     } catch {
-      return null;
+      return Promise.resolve(null);
     }
     const record = asRecord(parsed);
     const id = asString(record?.id);
     const type = asString(record?.type);
-    if (!record || !id || !type) return null;
+    if (!record || !id || !type) return Promise.resolve(null);
 
     const amountCop = record.amountCop;
-    return {
+    return Promise.resolve({
       id,
       type,
       sessionId: asString(record.sessionId),
@@ -75,6 +75,6 @@ export class FakePaymentGateway implements PaymentGateway {
       amountCop: typeof amountCop === "number" ? amountCop : null,
       currency: asString(record.currency)?.toLowerCase() ?? null,
       metadata: asStringRecord(record.metadata),
-    };
+    });
   }
 }

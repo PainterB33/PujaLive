@@ -106,14 +106,16 @@ export interface PaymentWebhookEvent {
 export interface PaymentGateway {
   createCheckoutSession(request: CheckoutSessionRequest): Promise<CheckoutSession>;
   /**
-   * Verifies the provider signature over the raw request body.
-   * Returns null when the signature is missing or invalid — callers must
-   * treat null as "reject the webhook" (§5.4, RNF-015).
+   * Verifies the provider signature over the raw request body and normalizes
+   * the event. Async because thin-event providers (Stripe Events v2) must
+   * fetch the related object after verification. Returns null when the
+   * signature is missing or invalid — callers must treat null as "reject the
+   * webhook" (§5.4, RNF-015).
    */
   parseWebhookEvent(
     rawBody: string,
     signatureHeader: string | undefined,
-  ): PaymentWebhookEvent | null;
+  ): Promise<PaymentWebhookEvent | null>;
 }
 
 /**

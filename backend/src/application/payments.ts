@@ -147,7 +147,7 @@ export class PaymentService {
     rawBody: string,
     signatureHeader: string | undefined,
   ): Promise<WebhookOutcome> {
-    const event = this.deps.gateway.parseWebhookEvent(rawBody, signatureHeader);
+    const event = await this.deps.gateway.parseWebhookEvent(rawBody, signatureHeader);
     if (!event) {
       this.deps.logger?.warn(
         { event: "payment.webhook_rejected", provider: this.deps.provider },

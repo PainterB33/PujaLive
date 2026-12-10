@@ -8,6 +8,18 @@ import type {
 } from "../../application/ports.js";
 
 /**
+ * Minimal surface of a verified Stripe "thin event" notification (Events v2
+ * payloads, `object: "v2.core.event"`). The payload carries no session data —
+ * the related Checkout Session must be fetched through the API.
+ */
+export interface StripeThinNotification {
+  id: string;
+  /** e.g. "v1.checkout.session.completed". */
+  type: string;
+  fetchRelatedObject?(): Promise<unknown>;
+}
+
+/**
  * Minimal surface of the Stripe client used by this adapter, so tests can
  * inject a fake without network access.
  */
@@ -22,6 +34,8 @@ export interface StripeGatewayClient {
   webhooks: {
     constructEvent(payload: string, header: string, secret: string): Stripe.Event;
   };
+  /** Present on recent stripe-node versions; verifies + parses thin events. */
+  parseEventNotification?(payload: string, header: string, secret: string): StripeThinNotification;
 }
 
 export interface StripePaymentGatewayConfig {
@@ -48,6 +62,15 @@ const asStringRecord = (value: unknown): Record<string, string> => {
   }
   return out;
 };
+
+/** True when the raw body is a Stripe Events v2 "thin" notification. */
+function isThinEventPayload(rawBody: string): boolean {
+  try {
+    return asRecord(JSON.parse(rawBody))?.object === "v2.core.event";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Maps a Stripe event to the provider-agnostic PaymentWebhookEvent.
@@ -129,10 +152,10 @@ export class StripePaymentGateway implements PaymentGateway {
     return { id: session.id, url: session.url };
   }
 
-  parseWebhookEvent(
+  async parseWebhookEvent(
     rawBody: string,
     signatureHeader: string | undefined,
-  ): PaymentWebhookEvent | null {
+  ): Promise<PaymentWebhookEvent | null> {
     if (!signatureHeader) {
       this.config.logger?.warn(
         { event: "payment.webhook_rejected", reason: "missing_signature_header" },
@@ -141,6 +164,11 @@ export class StripePaymentGateway implements PaymentGateway {
       return null;
     }
     try {
+      // Stripe Events v2 endpoints deliver thin notifications
+      // (`object: "v2.core.event"`); classic endpoints deliver the full event.
+      if (isThinEventPayload(rawBody)) {
+        return await this.parseThinEvent(rawBody, signatureHeader);
+      }
       const event = this.client.webhooks.constructEvent(
         rawBody,
         signatureHeader,
@@ -148,9 +176,9 @@ export class StripePaymentGateway implements PaymentGateway {
       );
       return normalizeStripeEvent(event);
     } catch (error) {
-      // Missing/invalid signature or malformed payload: never trust it (§5.4).
-      // The Stripe error message names the cause (bad signature, timestamp
-      // tolerance, …) without exposing secrets — safe to log.
+      // Missing/invalid signature, thin-event fetch failure or malformed
+      // payload: never trust it (§5.4). The Stripe error message names the
+      // cause without exposing secrets — safe to log.
       this.config.logger?.warn(
         {
           event: "payment.webhook_rejected",
@@ -161,5 +189,51 @@ export class StripePaymentGateway implements PaymentGateway {
       );
       return null;
     }
+  }
+
+  /**
+   * Verifies a thin-event signature, then resolves the related Checkout
+   * Session through the API. Only `checkout.session.*` types trigger the
+   * extra call — everything else normalizes to an ignored event.
+   */
+  private async parseThinEvent(
+    rawBody: string,
+    signatureHeader: string,
+  ): Promise<PaymentWebhookEvent | null> {
+    if (!this.client.parseEventNotification) return null;
+    const notification = this.client.parseEventNotification(
+      rawBody,
+      signatureHeader,
+      this.config.webhookSecret,
+    );
+    // Thin types are namespaced ("v1.checkout.session.completed"); the use
+    // case speaks the classic names.
+    const type = notification.type.startsWith("v1.")
+      ? notification.type.slice(3)
+      : notification.type;
+
+    if (
+      !type.startsWith("checkout.session.") ||
+      typeof notification.fetchRelatedObject !== "function"
+    ) {
+      return {
+        id: notification.id,
+        type,
+        sessionId: null,
+        paymentStatus: null,
+        amountCop: null,
+        currency: null,
+        metadata: {},
+      };
+    }
+
+    const session = await notification.fetchRelatedObject();
+    // A Checkout Session has the same shape as `event.data.object` in the
+    // classic format, so the existing normalizer applies unchanged.
+    return normalizeStripeEvent({
+      id: notification.id,
+      type,
+      data: { object: session },
+    } as unknown as Stripe.Event);
   }
 }
