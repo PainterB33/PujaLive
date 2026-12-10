@@ -9,6 +9,7 @@ import {
   type ValidatedCreateAuction,
 } from "../domain/auction.js";
 import { ERROR_CODES } from "../domain/errors.js";
+import type { PaymentStatus } from "../domain/payment.js";
 import { UseCaseError } from "./errors.js";
 import type { Clock } from "./ports.js";
 
@@ -43,6 +44,8 @@ export interface AuctionRecord {
   winnerAlias: string | null;
   /** Joined from the current leader's alias; null while there are no bids. */
   leaderAlias: string | null;
+  /** Joined from `payments` (UNIQUE per auction); null until the auction ends with a winner. */
+  payment: { status: PaymentStatus; amount: number; dueAt: Date } | null;
 }
 
 /** Public bid shape for the live room history (RNF-010: alias, never e-mail). */
@@ -131,6 +134,8 @@ export interface AuctionDetail extends PublicAuction {
   serverNow: string;
   winnerAlias: string | null;
   leaderAlias: string | null;
+  /** Winner's payment state (§5.4); null when the auction has no payment. */
+  payment: { status: PaymentStatus; amount: number; dueAt: string } | null;
 }
 
 /** Initial payload sent once when a client opens the auction stream (§5.3). */
@@ -287,6 +292,13 @@ export class AuctionService {
       serverNow: new Date(nowMs).toISOString(),
       winnerAlias: record.winnerAlias,
       leaderAlias: record.leaderAlias,
+      payment: record.payment
+        ? {
+            status: record.payment.status,
+            amount: record.payment.amount,
+            dueAt: record.payment.dueAt.toISOString(),
+          }
+        : null,
     };
   }
 

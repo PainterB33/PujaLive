@@ -4,7 +4,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription, interval } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError, type ApiErrorInfo } from '../../../core/http/api-error';
-import { formatCop, formatDateTime, formatRemaining, formatTime } from '../../../core/format/format';
+import {
+  formatCop,
+  formatDateTime,
+  formatRemaining,
+  formatTime,
+} from '../../../core/format/format';
 import { LanguageService, type AppLanguage } from '../../../core/i18n/language.service';
 import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 import { AuctionsService } from '../auctions.service';
@@ -38,10 +43,14 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   protected readonly error = signal<ApiErrorInfo | null>(null);
   protected readonly cancelling = signal(false);
   protected readonly confirmCancel = signal(false);
+  protected readonly paying = signal(false);
+  /** `?payment=success|cancel` coming back from hosted checkout (§5.4). */
+  protected readonly paymentNotice = signal<'success' | 'cancel' | null>(null);
 
   /** Skew-corrected "now" in epoch ms, refreshed every second (§5.3). */
   private readonly nowSignal = signal(Date.now());
   private routeSub?: Subscription;
+  private querySub?: Subscription;
   private clockSub?: Subscription;
   private fallbackOffsetMs = 0;
 
@@ -54,6 +63,12 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
         return;
       }
       this.load(id);
+    });
+    // The return page only reads the query flag — it never decides payment
+    // state; the fresh auction fetch below shows the real status (§5.4).
+    this.querySub = this.route.queryParamMap.subscribe((query) => {
+      const payment = query.get('payment');
+      this.paymentNotice.set(payment === 'success' || payment === 'cancel' ? payment : null);
     });
     this.clockSub = interval(1000).subscribe(() => {
       this.nowSignal.set(Date.now() + this.currentOffsetMs());
@@ -81,6 +96,7 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.routeSub?.unsubscribe();
+    this.querySub?.unsubscribe();
     this.clockSub?.unsubscribe();
     this.live.disconnect();
   }
@@ -196,6 +212,31 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   protected isSeller(auction: AuctionDetail): boolean {
     const user = this.authService.user();
     return user !== null && auction.sellerAlias === user.alias;
+  }
+
+  protected isWinner(auction: AuctionDetail): boolean {
+    const user = this.authService.user();
+    return user !== null && auction.winnerAlias !== null && auction.winnerAlias === user.alias;
+  }
+
+  /** Payment card is only for the two parties involved (§5.4). */
+  protected canSeePayment(auction: AuctionDetail): boolean {
+    return this.isWinner(auction) || this.isSeller(auction);
+  }
+
+  protected onPay(): void {
+    const auction = this.auction();
+    if (!auction || this.paying()) return;
+    this.paying.set(true);
+    this.auctionsService.pay(auction.id).subscribe({
+      next: (redirect) => {
+        window.location.assign(redirect.checkoutUrl);
+      },
+      error: (err) => {
+        this.error.set(toApiError(err));
+        this.paying.set(false);
+      },
+    });
   }
 
   protected showExtensionChip(): boolean {

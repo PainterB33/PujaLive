@@ -13,6 +13,11 @@
 } @else if (auction(); as a) {
   @let status = effectiveStatus();
   <article class="lot container">
+    @if (paymentNotice(); as notice) {
+      <p class="payment-notice" role="status">
+        {{ (notice === 'success' ? 'payment.returnSuccess' : 'payment.returnCancel') | transloco }}
+      </p>
+    }
     <nav class="lot-crumb mono">
       <a routerLink="/">{{ 'auctions.lotPrefix' | transloco }} {{ lotNumber(a.id) }}</a>
       <span aria-hidden="true">/</span>
@@ -137,6 +142,40 @@
             <dd class="mono">{{ formatPrice(a.minIncrement) }}</dd>
           </div>
         </dl>
+
+        @if (a.payment; as payment) {
+          @if (canSeePayment(a)) {
+            <section class="payment-card" aria-labelledby="payment-title">
+              <h2 id="payment-title">{{ 'payment.title' | transloco }}</h2>
+              <p>
+                <span class="tag" [class.tag-live]="payment.status === 'paid'">
+                  {{ 'payment.status.' + payment.status | transloco }}
+                </span>
+                <span class="mono">{{ formatPrice(payment.amount) }}</span>
+              </p>
+              <p class="muted small">
+                <strong>{{ 'payment.testMoney' | transloco }}</strong>
+              </p>
+              @if (payment.status === 'pending') {
+                @if (isWinner(a)) {
+                  <p class="muted small">
+                    {{ 'payment.pendingHint' | transloco: { date: formatDate(payment.dueAt) } }}
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="paying()"
+                    (click)="onPay()"
+                  >
+                    {{ (paying() ? 'payment.paying' : 'payment.pay') | transloco }}
+                  </button>
+                } @else if (isSeller(a)) {
+                  <p class="muted small">{{ 'payment.sellerPending' | transloco }}</p>
+                }
+              }
+            </section>
+          }
+        }
 
         @if (status === 'live') {
           <section class="bid-panel" aria-labelledby="bid-panel-title">

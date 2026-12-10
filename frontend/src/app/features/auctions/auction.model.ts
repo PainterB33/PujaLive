@@ -33,10 +33,27 @@ export interface Auction {
   createdAt: string;
 }
 
+/** Winner payment state (§5.4, RN-09). */
+export type PaymentStatus = 'pending' | 'paid' | 'expired';
+
+export interface AuctionPayment {
+  status: PaymentStatus;
+  amount: number;
+  dueAt: string;
+}
+
 export interface AuctionDetail extends Auction {
   serverNow: string;
   winnerAlias: string | null;
   leaderAlias: string | null;
+  payment: AuctionPayment | null;
+}
+
+/** Response of POST /auctions/:id/pay — redirect target for hosted checkout. */
+export interface CheckoutRedirect {
+  paymentId: string;
+  checkoutUrl: string;
+  sessionId: string;
 }
 
 /** Public bid row exposed by the SSE snapshot/history (RNF-010). */

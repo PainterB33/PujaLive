@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { AuctionService } from "./application/auctions.js";
 import { AuthService } from "./application/auth.js";
 import { BidService } from "./application/bids.js";
+import { PaymentService } from "./application/payments.js";
 import type { AppLogger } from "./application/ports.js";
 import { StateSweeper } from "./application/sweeper.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
@@ -10,10 +11,13 @@ import { createAuctionRepository } from "./infrastructure/db/auction-repository.
 import { createBidRepository } from "./infrastructure/db/bid-repository.js";
 import { createDb } from "./infrastructure/db/client.js";
 import { runMigrations } from "./infrastructure/db/migrate.js";
+import { createPaymentRepository } from "./infrastructure/db/payment-repository.js";
 import { createSessionRepository } from "./infrastructure/db/session-repository.js";
 import { createSweepRepository } from "./infrastructure/db/sweeper-repository.js";
 import { createUserRepository } from "./infrastructure/db/user-repository.js";
 import { buildApp } from "./infrastructure/http/app.js";
+import { createPaymentGateway } from "./infrastructure/payments/payment-gateway.js";
+import { FakePaymentGateway } from "./infrastructure/payments/fake-payment-gateway.js";
 import { createPhotoStorage } from "./infrastructure/photos/photo-storage.js";
 import { CryptoRandomSource } from "./infrastructure/security/crypto-random.js";
 import { Argon2PasswordHasher } from "./infrastructure/security/password-hasher.js";
@@ -85,12 +89,26 @@ async function start(): Promise<void> {
     logger: appLogger,
   });
 
+  const paymentGateway = createPaymentGateway(env);
+  const payments = new PaymentService({
+    payments: createPaymentRepository(db.db),
+    gateway: paymentGateway,
+    provider: env.PAYMENT_PROVIDER,
+    appBaseUrl: env.APP_BASE_URL,
+    clock,
+    logger: appLogger,
+  });
+
   const app = await buildApp({
     env,
     checkDb: db.checkHealth,
     onClose: db.close,
     auth,
     auctions: { service: auctions, bids, photoStorage: createPhotoStorage(env) },
+    payments: {
+      service: payments,
+      fakeGateway: paymentGateway instanceof FakePaymentGateway ? paymentGateway : undefined,
+    },
     sseHub: events,
   });
   logTarget.app = app;

@@ -184,6 +184,24 @@
       "email": "Revisa el correo electrónico.",
       "password": "La contraseña debe tener entre {{min}} y {{max}} caracteres."
     },
-    "BACKEND_UNREACHABLE": "No pudimos conectar con el servidor. Revisa que el backend esté encendido y reintenta."
+    "BACKEND_UNREACHABLE": "No pudimos conectar con el servidor. Revisa que el backend esté encendido y reintenta.",
+    "PAYMENT_NOT_FOUND": "No hay un pago para esta subasta.",
+    "PAYMENT_EXPIRED": "El plazo de pago expiró.",
+    "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado."
+  },
+  "payment": {
+    "title": "Pago",
+    "testMoney": "Dinero de prueba: no se cobra dinero real.",
+    "pay": "Pagar ahora",
+    "paying": "Redirigiendo…",
+    "pendingHint": "Tienes hasta el {{date}} para pagar.",
+    "sellerPending": "El ganador aún no ha pagado.",
+    "returnSuccess": "Gracias. Estamos confirmando tu pago; la página se actualiza sola.",
+    "returnCancel": "Pago cancelado. Puedes intentarlo de nuevo cuando quieras.",
+    "status": {
+      "pending": "Pago pendiente",
+      "paid": "Pago confirmado",
+      "expired": "Pago expirado"
+    }
   }
 }

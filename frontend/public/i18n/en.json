@@ -184,6 +184,24 @@
       "email": "Please check the email address.",
       "password": "The password must be between {{min}} and {{max}} characters."
     },
-    "BACKEND_UNREACHABLE": "We could not reach the server. Check that the backend is running and try again."
+    "BACKEND_UNREACHABLE": "We could not reach the server. Check that the backend is running and try again.",
+    "PAYMENT_NOT_FOUND": "There is no payment for this auction.",
+    "PAYMENT_EXPIRED": "The payment window has expired.",
+    "PAYMENT_ALREADY_PAID": "This payment was already completed."
+  },
+  "payment": {
+    "title": "Payment",
+    "testMoney": "Test money: no real charge is made.",
+    "pay": "Pay now",
+    "paying": "Redirecting…",
+    "pendingHint": "You have until {{date}} to pay.",
+    "sellerPending": "The winner has not paid yet.",
+    "returnSuccess": "Thank you. We are confirming your payment; this page updates by itself.",
+    "returnCancel": "Payment cancelled. You can try again whenever you want.",
+    "status": {
+      "pending": "Payment pending",
+      "paid": "Payment confirmed",
+      "expired": "Payment expired"
+    }
   }
 }

@@ -56,6 +56,67 @@ export interface EventPublisher {
 }
 
 /**
+ * PaymentGateway port (§3.2, §5.4): hosted-checkout payments with test money.
+ * The real adapter is Stripe; tests and E2E use the fake. No card data ever
+ * reaches the application — only provider session ids and signed events.
+ */
+export interface CheckoutSessionRequest {
+  /** Internal payment id, echoed back in webhook metadata (§5.4). */
+  paymentId: string;
+  auctionId: string;
+  /** Integer COP pesos (RN-10). */
+  amountCop: number;
+  /** Product name shown on the hosted checkout page. */
+  productName: string;
+  successUrl: string;
+  cancelUrl: string;
+  /**
+   * Latest acceptable payment moment (payment `due_at`, RN-09). Providers
+   * with expiring checkout sessions should cap the session at this instant
+   * so a late payment can never be captured after the payment expired.
+   */
+  expiresAt?: Date;
+}
+
+export interface CheckoutSession {
+  /** Provider session id (e.g. Stripe `cs_...`). */
+  id: string;
+  /** Hosted checkout URL the browser is redirected to. */
+  url: string;
+}
+
+/** Normalized provider event; the application never sees provider types. */
+export interface PaymentWebhookEvent {
+  /** Provider event id — idempotency key for `payment_events` (§5.4). */
+  id: string;
+  /** Provider event type, e.g. "checkout.session.completed". */
+  type: string;
+  /** Checkout session id when the event carries one. */
+  sessionId: string | null;
+  /** Provider payment status, e.g. "paid" | "unpaid" | "no_payment_required". */
+  paymentStatus: string | null;
+  /** Integer COP pesos, or null when the event has no payable amount. */
+  amountCop: number | null;
+  /** Lowercase ISO currency, e.g. "cop". */
+  currency: string | null;
+  /** Provider metadata echoed back (payment_id, auction_id). */
+  metadata: Record<string, string>;
+}
+
+export interface PaymentGateway {
+  createCheckoutSession(request: CheckoutSessionRequest): Promise<CheckoutSession>;
+  /**
+   * Verifies the provider signature over the raw request body.
+   * Returns null when the signature is missing or invalid — callers must
+   * treat null as "reject the webhook" (§5.4, RNF-015).
+   */
+  parseWebhookEvent(
+    rawBody: string,
+    signatureHeader: string | undefined,
+  ): PaymentWebhookEvent | null;
+}
+
+/**
  * Minimal structured logger port (§5.6). The Fastify/pino logger satisfies
  * it; callers must only pass ids, codes and non-sensitive fields — never
  * passwords, tokens, cookies or e-mails (RNF-015).

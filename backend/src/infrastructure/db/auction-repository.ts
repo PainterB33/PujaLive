@@ -5,8 +5,9 @@ import type {
   AuctionRepository,
   RecentBidRecord,
 } from "../../application/auctions.js";
+import type { PaymentStatus } from "../../domain/payment.js";
 import type { DbInstance } from "./client.js";
-import { auctions, bids, users } from "./schema.js";
+import { auctions, bids, payments, users } from "./schema.js";
 
 const winnerUsers = alias(users, "winner_users");
 const leaderUsers = alias(users, "leader_users");
@@ -35,6 +36,9 @@ const auctionWithSellerAndWinner = {
   ...auctionWithSeller,
   winnerAlias: winnerUsers.alias,
   leaderAlias: leaderUsers.alias,
+  paymentStatus: payments.status,
+  paymentAmount: payments.amount,
+  paymentDueAt: payments.dueAt,
 };
 
 function toRecord(row: {
@@ -42,6 +46,9 @@ function toRecord(row: {
   sellerAlias: string;
   winnerAlias?: string | null;
   leaderAlias?: string | null;
+  paymentStatus?: string | null;
+  paymentAmount?: number | null;
+  paymentDueAt?: Date | null;
 }): AuctionRecord {
   return {
     ...row.auction,
@@ -49,6 +56,14 @@ function toRecord(row: {
     sellerAlias: row.sellerAlias,
     winnerAlias: row.winnerAlias ?? null,
     leaderAlias: row.leaderAlias ?? null,
+    payment:
+      row.paymentStatus != null && row.paymentAmount != null && row.paymentDueAt != null
+        ? {
+            status: row.paymentStatus as PaymentStatus,
+            amount: row.paymentAmount,
+            dueAt: row.paymentDueAt,
+          }
+        : null,
   };
 }
 
@@ -84,6 +99,7 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
         .innerJoin(users, eq(auctions.sellerId, users.id))
         .leftJoin(winnerUsers, eq(auctions.winnerId, winnerUsers.id))
         .leftJoin(leaderUsers, eq(auctions.leaderId, leaderUsers.id))
+        .leftJoin(payments, eq(payments.auctionId, auctions.id))
         .where(eq(auctions.id, id))
         .limit(1);
       return rows[0] ? toRecord(rows[0]) : null;

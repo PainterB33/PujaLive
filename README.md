@@ -9,10 +9,10 @@ only.
 - **Docs:** [Architecture](docs/) · [ADRs](docs/adr) · [Evidence](docs/evidence)
 - **License:** [MIT](LICENSE)
 
-> Status: **Phase F3 (live room) complete** — accounts, auction
+> Status: **Phase F4 (test payments) complete** — accounts, auction
 > publishing/listing, photos, consistent bidding, automatic closing, the SSE
-> stream and the live room UI (bid form, bid book, viewers, auto-reconnect)
-> are live. Payments and email arrive in later phases.
+> stream, the live room UI and the winner payment flow (hosted checkout +
+> signed webhook) are live. Email and demo data arrive in later phases.
 
 ## Features
 
@@ -59,6 +59,18 @@ Implemented through F3:
   uniform `{ error: { code } }` rejections, and an audit record
   (`bid.accepted`/`bid.rejected` with ids, result and reason code, no secrets)
   for every attempt (RNF-009, RNF-015).
+- **Payments (F4):** `POST /api/auctions/:id/pay` (winner-only, `pending` and
+  not past `due_at`) creates a hosted Stripe Checkout session in COP — capped
+  at `due_at` so it cannot outlive the 24 h window — and returns the redirect
+  URL. `POST /api/webhooks/stripe` verifies the signature over the **raw
+  body**, records the event id in `payment_events` (repeats are 200 no-ops)
+  and only then applies `pending → paid` after checking amount, currency and
+  metadata. Rejected/abandoned checkouts stay `pending` and retryable; a
+  fake provider (`PAYMENT_PROVIDER=fake`) powers local dev, tests and E2E,
+  including a simulated hosted-checkout page. The auction detail exposes the
+  payment state to winner and seller only, with a visible **"Dinero de
+  prueba / Test money"** notice; the return page only reads a query flag and
+  never decides payment state. Every attempt logs ids + reason (RNF-015).
 - Frontend "scoreboard" identity (v1.1 design): lot-ticket cards, live-room
   detail with countdown, auth pages, full es/en copy.
 
@@ -82,8 +94,8 @@ storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 | Security HTTP     | @fastify/helmet, @fastify/cors, @fastify/cookie, @fastify/static | —              | Headers, CORS, cookies, SPA             | Battle-tested Fastify plugins                            |
 | Auth              | DB sessions + argon2id                                           | 0.45           | Login, sessions                         | Opaque server-side sessions, no JWT                      |
 | Photos            | sharp + file-type + Cloudinary                                   | 0.35           | Upload validation/storage               | Free tier, survives redeploys                            |
-| Payments          | Stripe Checkout sandbox _(F5)_                                   | —              | Entry-fee payments                      | Hosted checkout = card data never touches us             |
-| Email             | Brevo REST API _(F4)_                                            | —              | Transactional mail                      | Free tier, HTTPS-only (Render blocks SMTP)               |
+| Payments          | Stripe Checkout (test mode)                                      | 23.2           | Entry-fee payments                      | Hosted checkout = card data never touches us             |
+| Email             | Brevo REST API _(F6)_                                            | —              | Transactional mail                      | Free tier, HTTPS-only (Render blocks SMTP)               |
 | Tests             | Vitest + Testcontainers _(F2+)_                                  | 5.1            | Unit/integration tests                  | Fast, real Postgres via containers                       |
 | E2E               | Playwright _(F6)_                                                | —              | One browser test                        | Real browser verification                                |
 | Quality           | ESLint + Prettier + `tsc --noEmit`                               | —              | Lint/format/typecheck                   | CI-enforced                                              |
@@ -93,7 +105,7 @@ storage is ephemeral on Render (`PHOTO_STORAGE=cloudinary` for production).
 | DB cloud          | Neon                                                             | free           | Managed Postgres                        | Free Postgres that doesn't expire (Render's does)        |
 | Object storage    | Cloudinary _(F1)_                                                | free           | Auction photos                          | Free tier ≈ 25 credits/month                             |
 | Email cloud       | Brevo _(F4)_                                                     | free           | Transactional email                     | ≈ 300 emails/day free                                    |
-| Payments cloud    | Stripe _(F5)_                                                    | test mode      | Sandbox payments                        | No real money, full flow testable                        |
+| Payments cloud    | Stripe                                                           | test mode      | Sandbox payments                        | No real money, full flow testable                        |
 
 ## Architecture & patterns
 
@@ -114,7 +126,7 @@ enforced by `backend/test/architecture.test.ts` in CI.
 | Feature folders + signals          | `frontend/src/app/features/`, `core/`                    | Angular standalone, signal-based UI state          |
 | Self-hosted design tokens          | `frontend/src/styles/`                                   | Closed palette/typography, no CDN (CSP `self`)     |
 | Domain events after commit         | `backend/src/application/bids.ts`, `sweeper.ts`          | Clients never see uncommitted state                |
-| Idempotency by event id            | payments webhook _(F5)_                                  | Stripe retries can't double-credit                 |
+| Idempotency by event id            | `payment_events` PK + `application/payments.ts`          | Stripe retries can't double-credit                 |
 | Derived state + idempotent sweeper | `backend/src/application/sweeper.ts` _(F2)_              | Server that sleeps still ends auctions correctly   |
 | Pessimistic row locking            | `SELECT … FOR UPDATE` in bids _(F2)_                     | Simultaneous bids serialize safely                 |
 
@@ -129,7 +141,7 @@ backend/
       config/env.ts       # Zod env validation — fails fast with clear messages
       db/                 # Drizzle schema, client, advisory-locked migrator
       http/               # Fastify app: security, CORS, origin check, SPA, routes
-      sse/ photos/ payments/ email/ clock/   # Adapters (payments/email arrive later)
+      sse/ photos/ payments/ email/ clock/   # Adapters (email arrives in F6)
     main.ts               # Composition root: migrations → db → app → listen
   drizzle/                # Versioned SQL migrations
   test/                   # Vitest: unit, integration, architecture rules
@@ -190,17 +202,18 @@ All variables are documented in [.env.example](.env.example). Required in
 production: `NODE_ENV`, `DATABASE_URL`, `APP_BASE_URL`, `PAYMENT_PROVIDER`,
 `EMAIL_PROVIDER`, `PHOTO_STORAGE`, `COOKIE_SECURE=true`. Highlights:
 
-| Variable                                  | Required  | Purpose                                                                  |
-| ----------------------------------------- | --------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL` / `MIGRATION_DATABASE_URL` | yes / no  | App pool (Neon pooled) / direct URL for migrations                       |
-| `APP_BASE_URL`                            | yes       | Public URL — drives Origin checks, email/payment links                   |
-| `CORS_ALLOWED_ORIGINS`                    | no        | Comma-separated whitelist; empty = same-origin only                      |
-| `PUBLIC_API_BASE_URL`                     | no        | API base for the front via `/config.json`; empty = `/api`                |
-| `COOKIE_SECURE` / `COOKIE_SAMESITE`       | prod / no | `none` requires `Secure=true` or boot fails                              |
-| `PAYMENT_PROVIDER`                        | yes       | `stripe` / `wompi` / `fake` (`fake` needs `ALLOW_FAKE_PAYMENTS` in prod) |
-| `PHOTO_STORAGE`                           | yes       | `cloudinary` / `local` (+ `LOCAL_UPLOAD_DIR` or `CLOUDINARY_URL`)        |
-| `EMAIL_PROVIDER`                          | yes       | `brevo` / `console`                                                      |
-| `TRUST_PROXY`                             | no        | `true` behind Render's proxy for real client IPs                         |
+| Variable                                      | Required    | Purpose                                                                  |
+| --------------------------------------------- | ----------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL` / `MIGRATION_DATABASE_URL`     | yes / no    | App pool (Neon pooled) / direct URL for migrations                       |
+| `APP_BASE_URL`                                | yes         | Public URL — drives Origin checks, email/payment links                   |
+| `CORS_ALLOWED_ORIGINS`                        | no          | Comma-separated whitelist; empty = same-origin only                      |
+| `PUBLIC_API_BASE_URL`                         | no          | API base for the front via `/config.json`; empty = `/api`                |
+| `COOKIE_SECURE` / `COOKIE_SAMESITE`           | prod / no   | `none` requires `Secure=true` or boot fails                              |
+| `PAYMENT_PROVIDER`                            | yes         | `stripe` / `wompi` / `fake` (`fake` needs `ALLOW_FAKE_PAYMENTS` in prod) |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | if `stripe` | Test-mode keys; webhook secret from the dashboard endpoint               |
+| `PHOTO_STORAGE`                               | yes         | `cloudinary` / `local` (+ `LOCAL_UPLOAD_DIR` or `CLOUDINARY_URL`)        |
+| `EMAIL_PROVIDER`                              | yes         | `brevo` / `console`                                                      |
+| `TRUST_PROXY`                                 | no          | `true` behind Render's proxy for real client IPs                         |
 
 Invalid combos (missing var, `SameSite=none` without `Secure`, fake payments in
 prod…) make the server **refuse to boot** with a message naming the variable.
@@ -222,7 +235,11 @@ validation (>2 MB, fake types, foreign `photo_url`), the PlaceBid use case
 (accept/reject paths, live materialization, late-close finalization), the
 state sweeper (live/close transitions, payment + session expiry), the bids
 route (auth, rejection codes, per-user 429), the SSE stream (snapshot, `bid`,
-`status`, `viewers`, alias-only payloads) and the RNF-008 restart probe.
+`status`, `viewers`, alias-only payloads), the payment flow end-to-end on real
+Postgres (winner-only pay, fake hosted checkout, signed-webhook idempotency,
+amount/currency/metadata mismatch, declined-payment retry, RNF-015 log
+records), the Stripe adapter (COP centavos conversion, `expires_at` clamping,
+signature verification) and the RNF-008 restart probe.
 **RNF-006 concurrency evidence:** 50 simultaneous bids × 100 repetitions, all
 invariants held —
 [docs/evidence/f2-rnf006-concurrency.md](docs/evidence/f2-rnf006-concurrency.md).
@@ -246,6 +263,15 @@ reconnected in ~200 ms (< 15 s) —
   `TRUST_PROXY=true` keeps real client IPs for rate limits.
 - **Database:** Neon free Postgres — pooled URL in `DATABASE_URL`, direct URL
   in `MIGRATION_DATABASE_URL` (advisory locks don't survive PgBouncer).
+- **Payments (F4):** with `PAYMENT_PROVIDER=stripe`, create a webhook endpoint
+  in the Stripe dashboard (test mode): `https://<host>/api/webhooks/stripe`,
+  events `checkout.session.completed` and
+  `checkout.session.async_payment_failed`/`_succeeded`; copy its signing
+  secret into `STRIPE_WEBHOOK_SECRET` together with the test `STRIPE_SECRET_KEY`.
+  Checkout sessions are capped at the payment `due_at` (Stripe allows
+  30 min–24 h). Verify with a test card (`4242 4242 4242 4242`) and close the
+  browser before the return — the webhook still marks the payment `paid`.
+  For the public demo keep `PAYMENT_PROVIDER=fake` + `ALLOW_FAKE_PAYMENTS=true`.
 - **Env:** see the Render dashboard env group; key prod values:
   `NODE_ENV=production`, `TRUST_PROXY=true`, `COOKIE_SECURE=true`,
   `APP_BASE_URL=https://pujalive.onrender.com`, same-origin defaults elsewhere.
@@ -263,7 +289,9 @@ after ~5 min idle. Measured metrics: [docs/evidence/f0-deployment-metrics.md](do
 - Helmet CSP (`default-src 'self'`, no plugins), CORS whitelist with credentials.
 - `Origin`/`Referer` check on every mutating request → 403 `FORBIDDEN_ORIGIN`.
 - Zod validation on all inputs; Postgres parameterized queries via Drizzle.
-- Card data never touches our servers (Stripe hosted Checkout, F5).
+- Card data never touches our servers (Stripe hosted Checkout, F4); webhook
+  signatures verified over the raw body, event-id idempotency, amount /
+  currency / metadata re-checked before `pending → paid`.
 - Secrets scanning with gitleaks in CI; `.env*` gitignored; public repo rules.
 
 ## License & attribution
