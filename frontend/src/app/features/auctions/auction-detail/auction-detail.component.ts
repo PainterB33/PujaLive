@@ -135,7 +135,7 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
         this.detail.set(fresh);
         this.live.updateAuction(fresh);
       },
-      error: () => {},
+      error: () => undefined,
     });
   }
 
