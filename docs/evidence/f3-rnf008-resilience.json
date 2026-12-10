@@ -1,0 +1,17 @@
+{
+  "test": "RNF-008",
+  "generatedAt": "2026-12-10T20:10:52.256Z",
+  "auctionId": "e3607a4f-0af1-4c27-9f80-16df15946297",
+  "confirmedBidsBeforeRestart": 1,
+  "confirmedBidsAfterRestart": 2,
+  "clients": 2,
+  "reconnectMs": [
+    201,
+    217
+  ],
+  "maxReconnectMs": 217,
+  "reconnectLimitMs": 15000,
+  "bidsPreserved": true,
+  "liveAfterRestart": true,
+  "passed": true
+}
