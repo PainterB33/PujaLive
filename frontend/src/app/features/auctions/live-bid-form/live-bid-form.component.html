@@ -1,0 +1,27 @@
+<form class="bid-form" (ngSubmit)="onSubmit()">
+  <div class="field">
+    <label for="bid-amount">{{ 'sala.bidAmount' | transloco }}</label>
+    <input
+      id="bid-amount"
+      name="amount"
+      type="number"
+      inputmode="numeric"
+      [attr.min]="nextBidPrice()"
+      step="1"
+      [(ngModel)]="amount"
+      [disabled]="submitting()"
+      required
+    />
+    <p class="hint">
+      {{ 'sala.bidMinHint' | transloco: { price: formatPrice(nextBidPrice()) } }}
+    </p>
+  </div>
+
+  @if (bidError(); as err) {
+    <p class="field-error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <button class="btn btn-signal btn-block" type="submit" [disabled]="submitting()">
+    {{ (submitting() ? 'sala.placingBid' : 'sala.placeBid') | transloco }}
+  </button>
+</form>

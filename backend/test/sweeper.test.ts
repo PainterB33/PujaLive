@@ -132,9 +132,13 @@ describe("StateSweeper (§5.2, RF-007, RN-09)", () => {
     });
     expect(paymentRows[0]?.dueAt.getTime()).toBe(closesAt.getTime() + PAYMENT_WINDOW_MS);
 
+    const [winnerUser] = await conn.db
+      .select({ alias: users.alias })
+      .from(users)
+      .where(eq(users.id, winner));
     expect(events.forAuction(auctionId).map((e) => e.data)).toContainEqual({
       status: "ended",
-      winnerId: winner,
+      winnerAlias: winnerUser?.alias,
     });
   });
 

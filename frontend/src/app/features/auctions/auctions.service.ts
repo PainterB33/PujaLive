@@ -15,6 +15,16 @@ export interface AuctionFormPayload {
   duration_seconds: string;
 }
 
+/** Response of POST /auctions/:id/bids (the live stream broadcasts the alias). */
+export interface AcceptedBid {
+  bidId: string;
+  auctionId: string;
+  amount: number;
+  seq: number;
+  currentPrice: number;
+  closesAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuctionsService {
   private readonly http = inject(HttpClient);
@@ -66,5 +76,9 @@ export class AuctionsService {
 
   cancel(id: string): Observable<Auction> {
     return this.http.post<Auction>(this.url(`/${id}/cancel`), {});
+  }
+
+  placeBid(id: string, amount: number): Observable<AcceptedBid> {
+    return this.http.post<AcceptedBid>(this.url(`/${id}/bids`), { amount });
   }
 }

@@ -9,23 +9,26 @@ only.
 - **Docs:** [Architecture](docs/) · [ADRs](docs/adr) · [Evidence](docs/evidence)
 - **License:** [MIT](LICENSE)
 
-> Status: **Phase F2 (bidding core & closing)** — accounts, auction
-> publishing/listing, photos, consistent bidding (`POST /auctions/:id/bids`),
-> automatic closing with winner + pending payment, and the derived-state
-> sweeper are live. Realtime rooms (SSE), payments and email arrive in later
-> phases.
+> Status: **Phase F3 (live room) complete** — accounts, auction
+> publishing/listing, photos, consistent bidding, automatic closing, the SSE
+> stream and the live room UI (bid form, bid book, viewers, auto-reconnect)
+> are live. Payments and email arrive in later phases.
 
 ## Features
 
-Implemented in F0 + F1 + F2:
+Implemented through F3:
 
 - Same-origin deployment: one Docker image serves the REST API **and** the
   Angular SPA (API under `/api`, SPA fallback to `index.html`).
 - `GET /api/health` → `{ status, db, time }` (used as the Render health check).
 - `GET /config.json` → runtime frontend config (`apiBaseUrl`), no build-time
   URLs.
-- Temporary SSE stream `GET /api/health/stream` proving encrypted real-time
-  connectivity (replaced by the live auction hub in F3).
+- Auction SSE stream `GET /api/auctions/:id/stream` (snapshot, `bid`,
+  `status`, `viewers`, heartbeat) backed by the in-memory `SseHub`.
+- **Live room (F3):** scoreboard price/leader, skew-corrected countdown from
+  `serverNow`, last-20 bid book, viewer count, connection indicator and an
+  authenticated bid form with translated rejections. `EventSource`
+  reconnects automatically and every `snapshot` replaces the client state.
 - Database sessions-ready schema foundation: Drizzle + versioned SQL
   migrations applied at boot under a Postgres advisory lock.
 - i18n: Transloco with `es`/`en`, runtime language switch, self-hosted
@@ -107,7 +110,7 @@ enforced by `backend/test/architecture.test.ts` in CI.
 | Pure domain + value objects        | `backend/src/domain/` (`Money` in F1)                    | Rules RN-xx testable without IO                    |
 | Config by environment (12-factor)  | `backend/src/config/env.ts`                              | Same artifact runs anywhere; fails fast on bad env |
 | Test doubles (fakes)               | `backend/test/`, fake adapters                           | Deterministic tests, no network                    |
-| SSE pub/sub hub                    | `backend/src/infrastructure/sse/` _(F3)_                 | Fan-out live events to connected clients           |
+| SSE pub/sub hub                    | `backend/src/infrastructure/sse/sse-hub.ts`              | Fan-out live events to connected clients           |
 | Feature folders + signals          | `frontend/src/app/features/`, `core/`                    | Angular standalone, signal-based UI state          |
 | Self-hosted design tokens          | `frontend/src/styles/`                                   | Closed palette/typography, no CDN (CSP `self`)     |
 | Domain events after commit         | `backend/src/application/bids.ts`, `sweeper.ts`          | Clients never see uncommitted state                |
@@ -130,6 +133,7 @@ backend/
     main.ts               # Composition root: migrations → db → app → listen
   drizzle/                # Versioned SQL migrations
   test/                   # Vitest: unit, integration, architecture rules
+  scripts/load-test.ts    # RNF-007 SSE latency probe (local + remote)
 frontend/
   src/app/
     core/auth/            # Session state (HttpOnly cookie), guard
@@ -137,9 +141,8 @@ frontend/
     core/format/          # COP/dates/countdown formatting (es/en)
     core/http/            # API client + credentials interceptor + error envelope
     core/i18n/            # Transloco setup + language service (es/en)
-    core/sse/             # Temporary health-stream demo (replaced in F3)
     features/
-      auctions/           # List (lot tickets), detail (sala), create/edit form
+      auctions/           # List, live room (SSE + bid form), create/edit form
       auth/               # Login + register pages
 Dockerfile                # Multi-stage: build front+back → non-root runtime
 docker-compose.yml       # Postgres 17 + app, one command runs everything
@@ -165,6 +168,21 @@ Without Docker: copy `.env.example` to `.env`, point `DATABASE_URL` at any
 Postgres, then `npm --prefix backend run dev` (API on :3000; it also serves a
 previously built SPA if `backend/public/index.html` exists). Demo users / seed
 script arrive in F5 (`backend/scripts/seed`).
+
+### Load & resilience probes
+
+```bash
+cd backend
+npm run load-test   # RNF-007: 50 SSE clients + bids → docs/evidence/f3-rnf007-*
+LOAD_TEST_TARGET=remote \
+LOAD_TEST_BASE_URL=https://pujalive.onrender.com \
+npm run load-test   # cloud run: same probe, published without a threshold
+npx vitest run test/resilience.test.ts   # RNF-008: restart mid-auction → docs/evidence/f3-rnf008-*
+```
+
+`LOAD_TEST_CLIENTS`, `LOAD_TEST_BIDS` and `LOAD_TEST_BIDDER_SESSIONS` tune the
+probe; the local mode boots its own Postgres via Testcontainers with fake
+adapters, while `remote` registers throwaway users through the public API.
 
 ## Configuration
 
@@ -202,23 +220,36 @@ dependency rules, auth flows (register/login/logout/me, demo flag, rate
 limits), auction CRUD with ownership/state authorization and photo
 validation (>2 MB, fake types, foreign `photo_url`), the PlaceBid use case
 (accept/reject paths, live materialization, late-close finalization), the
-state sweeper (live/close transitions, payment + session expiry) and the
-bids route (auth, rejection codes, per-user 429). **RNF-006 concurrency
-evidence:** 50 simultaneous bids × 100 repetitions, all invariants held —
+state sweeper (live/close transitions, payment + session expiry), the bids
+route (auth, rejection codes, per-user 429), the SSE stream (snapshot, `bid`,
+`status`, `viewers`, alias-only payloads) and the RNF-008 restart probe.
+**RNF-006 concurrency evidence:** 50 simultaneous bids × 100 repetitions, all
+invariants held —
 [docs/evidence/f2-rnf006-concurrency.md](docs/evidence/f2-rnf006-concurrency.md).
-The 50-client SSE latency chart arrives in F3 (`docs/evidence/`).
+**RNF-007 latency:** 50 clients, p95 ≈ 40 ms local (< 1 s target) —
+[docs/evidence/f3-rnf007-latency-local.json](docs/evidence/f3-rnf007-latency-local.json).
+**RNF-008 resilience:** backend restart mid-auction, bids preserved and clients
+reconnected in ~200 ms (< 15 s) —
+[docs/evidence/f3-rnf008-resilience.md](docs/evidence/f3-rnf008-resilience.md).
 
 ## Deployment
 
 - **Compute:** Render free web service (Docker), health check `/api/health`.
   Each phase ships on its own branch (`phase/fN-*`); point the Render service
   at the branch to deploy it, or merge to `main` and track that.
-  Live at https://pujalive.onrender.com (F2 once this branch is deployed).
+  Live at https://pujalive.onrender.com (tracks the merged phase branch).
+- **Realtime (F3):** the SSE hub is in-memory, so keep **one** Render instance.
+  `EventSource` reconnects by itself after cold starts/restarts and each
+  reconnect gets a fresh `snapshot` (RNF-008). No extra proxy config is needed;
+  `TRUST_PROXY=true` keeps real client IPs for rate limits.
 - **Database:** Neon free Postgres — pooled URL in `DATABASE_URL`, direct URL
   in `MIGRATION_DATABASE_URL` (advisory locks don't survive PgBouncer).
 - **Env:** see the Render dashboard env group; key prod values:
   `NODE_ENV=production`, `TRUST_PROXY=true`, `COOKIE_SECURE=true`,
   `APP_BASE_URL=https://pujalive.onrender.com`, same-origin defaults elsewhere.
+  For the public demo keep `PAYMENT_PROVIDER=fake` + `ALLOW_FAKE_PAYMENTS=true`,
+  `EMAIL_PROVIDER=console`, `DEMO_MODE_ENABLED=true` and
+  `PHOTO_STORAGE=cloudinary` + `CLOUDINARY_URL` (local disk is ephemeral).
 
 Free-tier caveats: service sleeps after ~15 min idle (first hit takes up to
 ~1 min), ephemeral disk (use `PHOTO_STORAGE=cloudinary` in production), Neon cold queries

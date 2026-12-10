@@ -1,31 +1,39 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription, interval } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError, type ApiErrorInfo } from '../../../core/http/api-error';
-import { formatCop, formatDateTime, formatRemaining } from '../../../core/format/format';
+import { formatCop, formatDateTime, formatRemaining, formatTime } from '../../../core/format/format';
 import { LanguageService, type AppLanguage } from '../../../core/i18n/language.service';
 import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 import { AuctionsService } from '../auctions.service';
-import type { AuctionDetail, AuctionStatus } from '../auction.model';
+import { LiveAuctionService } from '../live-auction.service';
+import { LiveBidFormComponent } from '../live-bid-form/live-bid-form.component';
+import type { AuctionDetail, AuctionStatus, RecentBid } from '../auction.model';
 
 const FINAL_SECONDS = 30;
 
 @Component({
   selector: 'app-auction-detail',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, LiveBidFormComponent],
   templateUrl: './auction-detail.component.html',
   styleUrl: './auction-detail.component.scss',
 })
 export class AuctionDetailComponent implements OnInit, OnDestroy {
   protected readonly auctionsService = inject(AuctionsService);
   protected readonly authService = inject(AuthService);
+  protected readonly live = inject(LiveAuctionService);
   private readonly route = inject(ActivatedRoute);
   private readonly languageService = inject(LanguageService);
   private readonly runtimeConfig = inject(RuntimeConfigService);
 
-  protected readonly auction = signal<AuctionDetail | null>(null);
+  private readonly detail = signal<AuctionDetail | null>(null);
+  protected readonly auction = computed<AuctionDetail | null>(
+    () => this.live.state()?.auction ?? this.detail(),
+  );
+  protected readonly liveState = this.live.state;
+  protected readonly recentBids = computed<RecentBid[]>(() => this.liveState()?.recentBids ?? []);
   protected readonly loading = signal(true);
   protected readonly error = signal<ApiErrorInfo | null>(null);
   protected readonly cancelling = signal(false);
@@ -33,21 +41,35 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
 
   /** Skew-corrected "now" in epoch ms, refreshed every second (§5.3). */
   private readonly nowSignal = signal(Date.now());
+  private routeSub?: Subscription;
   private clockSub?: Subscription;
-  private serverOffsetMs = 0;
+  private fallbackOffsetMs = 0;
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
-      this.loading.set(false);
-      this.error.set({ code: 'NOT_FOUND', status: 404 });
-      return;
-    }
+    this.routeSub = this.route.paramMap.subscribe((params) => {
+      const id = params.get('id');
+      if (!id) {
+        this.loading.set(false);
+        this.error.set({ code: 'NOT_FOUND', status: 404 });
+        return;
+      }
+      this.load(id);
+    });
+    this.clockSub = interval(1000).subscribe(() => {
+      this.nowSignal.set(Date.now() + this.currentOffsetMs());
+    });
+  }
+
+  private load(id: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.detail.set(null);
+    this.live.connect(id);
     this.auctionsService.getById(id).subscribe({
       next: (auction) => {
         // Align the client clock with the server clock at response time.
-        this.serverOffsetMs = Date.parse(auction.serverNow) - Date.now();
-        this.auction.set(auction);
+        this.fallbackOffsetMs = Date.parse(auction.serverNow) - Date.now();
+        this.detail.set(auction);
         this.loading.set(false);
       },
       error: (err) => {
@@ -55,13 +77,12 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
         this.loading.set(false);
       },
     });
-    this.clockSub = interval(1000).subscribe(() => {
-      this.nowSignal.set(Date.now() + this.serverOffsetMs);
-    });
   }
 
   ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
     this.clockSub?.unsubscribe();
+    this.live.disconnect();
   }
 
   protected effectiveStatus(): AuctionStatus {
@@ -73,6 +94,10 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
     if (now < Date.parse(auction.startsAt)) return 'scheduled';
     if (now < Date.parse(auction.closesAt)) return 'live';
     return 'ended';
+  }
+
+  private currentOffsetMs(): number {
+    return this.live.serverNowIso() ? this.live.serverOffsetMs() : this.fallbackOffsetMs;
   }
 
   protected msUntil(iso: string): number {
@@ -134,7 +159,12 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
     this.cancelling.set(true);
     this.auctionsService.cancel(auction.id).subscribe({
       next: (updated) => {
-        this.auction.set({ ...updated, serverNow: new Date().toISOString() });
+        const current = this.auction();
+        this.detail.set(
+          current ? { ...current, ...updated, serverNow: new Date().toISOString() } : null,
+        );
+        this.live.disconnect();
+        this.live.connect(auction.id);
         this.cancelling.set(false);
         this.confirmCancel.set(false);
       },
@@ -148,6 +178,29 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
 
   protected statusLabelKey(): string {
     return `auctions.status.${this.effectiveStatus()}`;
+  }
+
+  protected connectionLabelKey(): string {
+    return `sala.connection.${this.live.connection()}`;
+  }
+
+  protected formatBidTime(iso: string): string {
+    return formatTime(iso, this.currentLang());
+  }
+
+  protected canBid(auction: AuctionDetail, status: AuctionStatus): boolean {
+    const user = this.authService.user();
+    return status === 'live' && user !== null && auction.sellerAlias !== user.alias;
+  }
+
+  protected isSeller(auction: AuctionDetail): boolean {
+    const user = this.authService.user();
+    return user !== null && auction.sellerAlias === user.alias;
+  }
+
+  protected showExtensionChip(): boolean {
+    const extendedAt = this.live.lastExtendedAt();
+    return extendedAt > 0 && this.nowSignal() - extendedAt < 3000;
   }
 
   private currentLang(): AppLanguage {

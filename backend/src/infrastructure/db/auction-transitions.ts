@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { PAYMENT_WINDOW_MS } from "../../domain/bid.js";
 import type { DbInstance } from "./client.js";
-import { auctions, payments } from "./schema.js";
+import { auctions, payments, users } from "./schema.js";
 
 /** Transaction handle inside `db.transaction(...)` (drizzle node-postgres). */
 export type DbTransaction = Parameters<Parameters<DbInstance["transaction"]>[0]>[0];
@@ -18,8 +18,20 @@ export interface ClosableAuction {
 
 export interface CloseResult {
   winnerId: string | null;
+  /** Public alias for SSE payloads; never expose e-mail (RNF-010). */
+  winnerAlias: string | null;
   /** True only on the call that performs the transition (publish `status` once). */
   finalized: boolean;
+}
+
+async function aliasForUser(tx: DbTransaction, userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const rows = await tx
+    .select({ alias: users.alias })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return rows[0]?.alias ?? null;
 }
 
 /** Persist `status='live'` for a scheduled auction whose start already passed. */
@@ -40,7 +52,11 @@ export async function closeAuction(
   provider: string,
 ): Promise<CloseResult> {
   if (auction.status === "ended") {
-    return { winnerId: auction.winnerId, finalized: false };
+    return {
+      winnerId: auction.winnerId,
+      winnerAlias: await aliasForUser(tx, auction.winnerId),
+      finalized: false,
+    };
   }
   const winnerId = auction.bidCount > 0 ? auction.leaderId : null;
   await tx.update(auctions).set({ status: "ended", winnerId }).where(eq(auctions.id, auction.id));
@@ -58,5 +74,5 @@ export async function closeAuction(
       // UNIQUE(auction_id): a repeated close never duplicates the payment (§6).
       .onConflictDoNothing();
   }
-  return { winnerId, finalized: true };
+  return { winnerId, winnerAlias: await aliasForUser(tx, winnerId), finalized: true };
 }

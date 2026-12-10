@@ -37,30 +37,4 @@ describe("Backend core endpoints", () => {
 
     await app.close();
   });
-
-  it("GET /api/health/stream emits SSE health ticks and closes cleanly", async () => {
-    const env = parseEnv(BASE_TEST_ENV);
-    const app = await buildApp({ env, healthStreamIntervalMs: 50 });
-
-    const address = await app.listen({ port: 0, host: "127.0.0.1" });
-    const controller = new AbortController();
-
-    try {
-      const response = await fetch(`${address}/api/health/stream`, {
-        signal: controller.signal,
-      });
-      expect(response.status).toBe(200);
-      expect(response.headers.get("content-type")).toContain("text/event-stream");
-
-      const reader = response.body?.getReader();
-      expect(reader).toBeDefined();
-      const firstChunk = (await reader!.read()) as { done: boolean; value?: Uint8Array };
-      const text = new TextDecoder().decode(firstChunk.value);
-      expect(text).toContain("event: health");
-      expect(text).toContain('"seq":1');
-    } finally {
-      controller.abort();
-      await app.close();
-    }
-  });
 });

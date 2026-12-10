@@ -1,10 +1,15 @@
 import { and, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AuctionRepository, AuctionRecord } from "../../application/auctions.js";
+import type {
+  AuctionRecord,
+  AuctionRepository,
+  RecentBidRecord,
+} from "../../application/auctions.js";
 import type { DbInstance } from "./client.js";
-import { auctions, users } from "./schema.js";
+import { auctions, bids, users } from "./schema.js";
 
 const winnerUsers = alias(users, "winner_users");
+const leaderUsers = alias(users, "leader_users");
 
 /** Escape LIKE/ILIKE wildcards so user text is matched literally. */
 function escapeLike(value: string): string {
@@ -29,18 +34,21 @@ const auctionWithSeller = {
 const auctionWithSellerAndWinner = {
   ...auctionWithSeller,
   winnerAlias: winnerUsers.alias,
+  leaderAlias: leaderUsers.alias,
 };
 
 function toRecord(row: {
   auction: typeof auctions.$inferSelect;
   sellerAlias: string;
   winnerAlias?: string | null;
+  leaderAlias?: string | null;
 }): AuctionRecord {
   return {
     ...row.auction,
     status: row.auction.status as AuctionRecord["status"],
     sellerAlias: row.sellerAlias,
     winnerAlias: row.winnerAlias ?? null,
+    leaderAlias: row.leaderAlias ?? null,
   };
 }
 
@@ -75,6 +83,7 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
         .from(auctions)
         .innerJoin(users, eq(auctions.sellerId, users.id))
         .leftJoin(winnerUsers, eq(auctions.winnerId, winnerUsers.id))
+        .leftJoin(leaderUsers, eq(auctions.leaderId, leaderUsers.id))
         .where(eq(auctions.id, id))
         .limit(1);
       return rows[0] ? toRecord(rows[0]) : null;
@@ -119,6 +128,23 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
         rows: rows.map(toRecord),
         total: totalRows[0]?.value ?? 0,
       };
+    },
+
+    async listRecentBids(auctionId, limit): Promise<RecentBidRecord[]> {
+      const rows = await db
+        .select({
+          id: bids.id,
+          bidderAlias: users.alias,
+          amount: bids.amount,
+          seq: bids.seq,
+          acceptedAt: bids.acceptedAt,
+        })
+        .from(bids)
+        .innerJoin(users, eq(bids.bidderId, users.id))
+        .where(eq(bids.auctionId, auctionId))
+        .orderBy(desc(bids.seq))
+        .limit(limit);
+      return rows;
     },
   };
 }

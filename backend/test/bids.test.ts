@@ -117,7 +117,16 @@ describe("PlaceBid use case (§5.1, RN-02..RN-07, RN-10)", () => {
 
     const published = events.forAuction(auctionId);
     expect(published.map((e) => e.type)).toEqual(["bid"]);
-    expect(published[0]?.data).toMatchObject({ bidderId: bidder, amount: 50_000, seq: 1 });
+    const [bidderUser] = await conn.db
+      .select({ alias: users.alias })
+      .from(users)
+      .where(eq(users.id, bidder));
+    expect(published[0]?.data).toMatchObject({
+      bidderAlias: bidderUser?.alias,
+      amount: 50_000,
+      seq: 1,
+    });
+    expect(published[0]?.data).not.toHaveProperty("bidderId");
   });
 
   it("rejects a second bid below current + increment, then accepts the minimum", async () => {

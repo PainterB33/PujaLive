@@ -28,3 +28,13 @@ export function formatDateTime(iso: string, lang: AppLanguage): string {
     timeStyle: 'short',
   }).format(new Date(iso));
 }
+
+/** Compact clock time for the bid book rows. */
+export function formatTime(iso: string, lang: AppLanguage): string {
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-CO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date(iso));
+}

@@ -49,7 +49,7 @@ export interface AuctionEvent {
 
 /**
  * EventPublisher port (§3.2): fans domain events out to live subscribers.
- * The real adapter is the in-memory SSE hub (F3); tests use a collector.
+ * The real adapter is the in-memory SSE hub; tests use a collector.
  */
 export interface EventPublisher {
   publish(event: AuctionEvent): void;
