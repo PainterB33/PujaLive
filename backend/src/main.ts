@@ -1,6 +1,8 @@
+import type { FastifyInstance } from "fastify";
 import { AuctionService } from "./application/auctions.js";
 import { AuthService } from "./application/auth.js";
 import { BidService } from "./application/bids.js";
+import type { AppLogger } from "./application/ports.js";
 import { StateSweeper } from "./application/sweeper.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
@@ -53,17 +55,25 @@ async function start(): Promise<void> {
   // In-memory SSE hub (§5.3): shared by bids, sweeper and the stream route.
   const events = new SseHub();
 
+  // The sweeper's first pass runs before `buildApp` resolves, so its logger
+  // cannot close over `app` yet. Buffer to console until the app is ready.
+  const logTarget: { app?: FastifyInstance } = {};
+  const appLogger: AppLogger = {
+    info: (fields, message) =>
+      logTarget.app ? logTarget.app.log.info(fields, message) : console.info(message, fields),
+    warn: (fields, message) =>
+      logTarget.app ? logTarget.app.log.warn(fields, message) : console.warn(message, fields),
+    error: (fields, message) =>
+      logTarget.app ? logTarget.app.log.error(fields, message) : console.error(message, fields),
+  };
+
   // §5.2: one pass at boot (catches up after sleep/restart) + interval sweeps.
   const sweeper = new StateSweeper({
     sweeps: createSweepRepository(db.db),
     clock,
     events,
     paymentProvider: env.PAYMENT_PROVIDER,
-    logger: {
-      info: (fields, message) => app.log.info(fields, message),
-      warn: (fields, message) => app.log.warn(fields, message),
-      error: (fields, message) => app.log.error(fields, message),
-    },
+    logger: appLogger,
   });
   const stopSweeper = sweeper.start(env.SWEEPER_INTERVAL_MS);
 
@@ -72,12 +82,7 @@ async function start(): Promise<void> {
     clock,
     events,
     paymentProvider: env.PAYMENT_PROVIDER,
-    // Delegates to the Fastify/pino logger; `app` exists before any bid runs.
-    logger: {
-      info: (fields, message) => app.log.info(fields, message),
-      warn: (fields, message) => app.log.warn(fields, message),
-      error: (fields, message) => app.log.error(fields, message),
-    },
+    logger: appLogger,
   });
 
   const app = await buildApp({
@@ -88,6 +93,7 @@ async function start(): Promise<void> {
     auctions: { service: auctions, bids, photoStorage: createPhotoStorage(env) },
     sseHub: events,
   });
+  logTarget.app = app;
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
