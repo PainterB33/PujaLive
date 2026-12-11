@@ -396,6 +396,9 @@ min sin actividad. Métricas medidas:
   redactan cookies, tokens, contraseñas y correos.
 - El proveedor de pagos `fake` no puede activarse en producción salvo que se
   defina explícitamente `ALLOW_FAKE_PAYMENTS=true`.
+- Revisión completa previa al lanzamiento (escaneo de secretos, auditorías,
+  licencias):
+  [docs/evidence/security-checklist.md](docs/evidence/security-checklist.md).
 
 ## Licencia y atribución
 

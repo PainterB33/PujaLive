@@ -371,6 +371,8 @@ cold queries after ~5 min idle. Measured metrics:
   cookies, tokens, passwords and emails.
 - `fake` payment provider cannot activate in production unless
   `ALLOW_FAKE_PAYMENTS=true` is set explicitly.
+- Full pre-release review (secrets scan, audits, licenses):
+  [docs/evidence/security-checklist.md](docs/evidence/security-checklist.md).
 
 ## License & attribution
 
