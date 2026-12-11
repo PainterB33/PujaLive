@@ -146,6 +146,7 @@
         <div class="field span-2">
           <label for="f-photo">{{ 'form.photo' | transloco }}</label>
           <input
+            #photoInput
             id="f-photo"
             name="photo"
             type="file"
@@ -159,7 +160,15 @@
             <p class="field-error" role="alert">{{ fieldMessage('photo') }}</p>
           }
           @if (photoPreview(); as preview) {
-            <img class="photo-preview" [src]="preview" alt="" />
+            <div class="photo-preview-wrap">
+              <img class="photo-preview" [src]="preview" alt="" />
+              @if (photo) {
+                <button type="button" class="photo-remove" (click)="onRemovePhoto()">
+                  <span aria-hidden="true">×</span>
+                  <span class="visually-hidden">{{ 'form.removePhoto' | transloco }}</span>
+                </button>
+              }
+            </div>
           }
         </div>
       </div>

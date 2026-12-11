@@ -134,6 +134,7 @@
     "durationHint": "Entre 2 minutos y 7 días.",
     "photo": "Foto del lote",
     "photoHint": "JPG, PNG o WebP · máximo 2 MB.",
+    "removePhoto": "Quitar foto",
     "errors": {
       "title": "El título debe tener entre {{min}} y {{max}} caracteres.",
       "description": "La descripción debe tener entre {{min}} y {{max}} caracteres.",

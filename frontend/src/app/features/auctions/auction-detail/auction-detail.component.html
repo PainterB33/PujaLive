@@ -147,7 +147,7 @@
           @if (canSeePayment(a)) {
             <section class="payment-card" aria-labelledby="payment-title">
               <h2 id="payment-title">{{ 'payment.title' | transloco }}</h2>
-              <p>
+              <p class="payment-status">
                 <span class="tag" [class.tag-live]="payment.status === 'paid'">
                   {{ 'payment.status.' + payment.status | transloco }}
                 </span>

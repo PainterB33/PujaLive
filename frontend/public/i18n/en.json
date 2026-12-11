@@ -134,6 +134,7 @@
     "durationHint": "Between 2 minutes and 7 days.",
     "photo": "Lot photo",
     "photoHint": "JPG, PNG or WebP · max 2 MB.",
+    "removePhoto": "Remove photo",
     "errors": {
       "title": "The title must be between {{min}} and {{max}} characters.",
       "description": "The description must be between {{min}} and {{max}} characters.",
