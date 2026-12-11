@@ -8,6 +8,8 @@ live rooms over Server-Sent Events, the highest bidder wins and pays a small
 entry fee. Built as a portfolio project — **zero real money**, Stripe sandbox
 only.
 
+![Demo de PujaLive](docs/evidence/demo.gif)
+
 - **Live demo:** https://pujalive.onrender.com
 - **Demo video:** [docs/evidence/demo.gif](docs/evidence/demo.gif) · script: [docs/evidence/demo-script.md](docs/evidence/demo-script.md)
 - **Docs:** [Architecture](ARCHITECTURE.md) · [ADRs](docs/adr) · [Evidence](docs/evidence)
