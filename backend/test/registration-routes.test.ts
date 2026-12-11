@@ -174,6 +174,14 @@ describe("auction registrations (RF-011, §6, §7)", () => {
     });
   }
 
+  function upcoming(cookie: string | null, withinMinutes = 10) {
+    return app.inject({
+      method: "GET",
+      url: `/api/me/registrations/upcoming?withinMinutes=${withinMinutes}`,
+      headers: cookie ? { cookie } : {},
+    });
+  }
+
   it("requires a session (401)", async () => {
     const res = await postRegistration(null, crypto.randomUUID());
     expect(res.statusCode).toBe(401);
@@ -270,5 +278,71 @@ describe("auction registrations (RF-011, §6, §7)", () => {
     await postRegistration(bidderCookie, auctionId);
     const list = await listMine(otherCookie);
     expect(list.json<{ total: number }>().total).toBe(0);
+  });
+
+  it("GET /me/registrations/upcoming requires a session (401)", async () => {
+    const res = await upcoming(null);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("upcoming returns only registered lots starting within the window", async () => {
+    const sellerCookie = await registerUser();
+    const bidderCookie = await registerUser();
+    const sellerRes = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: sellerCookie },
+    });
+    const sellerId = sellerRes.json<{ user: { id: string } }>().user.id;
+    const now = Date.now();
+
+    const soonId = await makeAuction(sellerId, {
+      startsAt: new Date(now + 5 * 60_000),
+      closesAt: new Date(now + 15 * 60_000),
+      status: "scheduled",
+    });
+    const laterId = await makeAuction(sellerId, {
+      startsAt: new Date(now + 2 * 60 * 60_000),
+      closesAt: new Date(now + 3 * 60 * 60_000),
+      status: "scheduled",
+    });
+    const unregisteredId = await makeAuction(sellerId, {
+      startsAt: new Date(now + 5 * 60_000),
+      closesAt: new Date(now + 15 * 60_000),
+      status: "scheduled",
+    });
+
+    await postRegistration(bidderCookie, soonId);
+    await postRegistration(bidderCookie, laterId);
+
+    const res = await upcoming(bidderCookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json<{ items: { id: string; startsAt: string }[] }>();
+    expect(body.items.map((i) => i.id)).toEqual([soonId]);
+    expect(body.items[0]?.startsAt).toBeTruthy();
+    expect(body.items.map((i) => i.id)).not.toContain(unregisteredId);
+    expect(body.items.map((i) => i.id)).not.toContain(laterId);
+  });
+
+  it("upcoming widens with withinMinutes", async () => {
+    const sellerCookie = await registerUser();
+    const bidderCookie = await registerUser();
+    const sellerRes = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: sellerCookie },
+    });
+    const sellerId = sellerRes.json<{ user: { id: string } }>().user.id;
+    const now = Date.now();
+    const laterId = await makeAuction(sellerId, {
+      startsAt: new Date(now + 30 * 60_000),
+      closesAt: new Date(now + 40 * 60_000),
+      status: "scheduled",
+    });
+    await postRegistration(bidderCookie, laterId);
+
+    expect((await upcoming(bidderCookie)).json<{ items: unknown[] }>().items).toHaveLength(0);
+    const wide = await upcoming(bidderCookie, 60);
+    expect(wide.json<{ items: { id: string }[] }>().items.map((i) => i.id)).toEqual([laterId]);
   });
 });

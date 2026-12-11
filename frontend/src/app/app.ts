@@ -2,6 +2,7 @@ import { Component, inject, type OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from './core/auth/auth.service';
+import { RegistrationNoticesService } from './core/auth/registration-notices.service';
 import { type AppLanguage, LanguageService } from './core/i18n/language.service';
 
 @Component({
@@ -12,6 +13,7 @@ import { type AppLanguage, LanguageService } from './core/i18n/language.service'
 })
 export class App implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly notices = inject(RegistrationNoticesService);
   protected readonly languageService = inject(LanguageService);
 
   ngOnInit(): void {

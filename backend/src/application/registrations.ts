@@ -27,6 +27,12 @@ export interface RegistrationRepository {
     userId: string,
     params: { page: number; pageSize: number; now: Date },
   ): Promise<{ rows: AuctionRecord[]; total: number }>;
+  /**
+   * RF-012: registered auctions starting within `(now, until]`, soonest
+   * first. Cancelled lots are excluded; `started` ones fall out of the
+   * window naturally because `starts_at > now` is required.
+   */
+  listUpcomingForUser(userId: string, params: { now: Date; until: Date }): Promise<AuctionRecord[]>;
   isRegistered(userId: string, auctionId: string): Promise<boolean>;
 }
 
@@ -86,6 +92,19 @@ export class RegistrationService {
       page: params.page,
       pageSize: params.pageSize,
     };
+  }
+
+  /**
+   * RF-012: registered auctions starting within the next `withinMinutes`
+   * (default 10). The front polls this while a session is open and shows the
+   * in-app notice; it is a pure read — nothing is marked here.
+   */
+  async listUpcoming(userId: string, withinMinutes = 10): Promise<{ items: PublicAuction[] }> {
+    const nowMs = this.nowMs();
+    const now = new Date(nowMs);
+    const until = new Date(nowMs + withinMinutes * 60_000);
+    const rows = await this.deps.registrations.listUpcomingForUser(userId, { now, until });
+    return { items: rows.map((row) => toPublicAuction(row, nowMs)) };
   }
 
   /** Whether the user is subscribed (used by the detail view state). */

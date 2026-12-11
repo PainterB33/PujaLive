@@ -1,4 +1,4 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, lte, ne, sql } from "drizzle-orm";
 import type { RegistrationRepository } from "../../application/registrations.js";
 import type { DbInstance } from "./client.js";
 import { auctions, payments, registrations, users } from "./schema.js";
@@ -49,6 +49,27 @@ export function createRegistrationRepository(db: DbInstance): RegistrationReposi
         db.select({ value: count() }).from(registrations).where(where),
       ]);
       return { rows: rows.map(toAuctionRecord), total: totalRows[0]?.value ?? 0 };
+    },
+
+    async listUpcomingForUser(userId, { now, until }) {
+      const rows = await db
+        .select(auctionWithSellerAndWinner)
+        .from(registrations)
+        .innerJoin(auctions, eq(registrations.auctionId, auctions.id))
+        .innerJoin(users, eq(auctions.sellerId, users.id))
+        .leftJoin(winnerUsers, eq(auctions.winnerId, winnerUsers.id))
+        .leftJoin(leaderUsers, eq(auctions.leaderId, leaderUsers.id))
+        .leftJoin(payments, eq(payments.auctionId, auctions.id))
+        .where(
+          and(
+            eq(registrations.userId, userId),
+            gt(auctions.startsAt, now),
+            lte(auctions.startsAt, until),
+            ne(auctions.status, "cancelled"),
+          ),
+        )
+        .orderBy(asc(auctions.startsAt));
+      return rows.map(toAuctionRecord);
     },
 
     async isRegistered(userId, auctionId) {

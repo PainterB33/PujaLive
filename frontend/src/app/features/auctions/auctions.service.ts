@@ -112,6 +112,15 @@ export class AuctionsService {
     return this.http.get<{ registered: boolean }>(this.url(`/${id}/registration`));
   }
 
+  /** RF-012: registered auctions starting within the next `withinMinutes`. */
+  upcomingRegistrations(withinMinutes = 10): Observable<{ items: Auction[] }> {
+    const params = new HttpParams().set('withinMinutes', withinMinutes);
+    return this.http.get<{ items: Auction[] }>(
+      this.runtimeConfig.buildUrl('/me/registrations/upcoming'),
+      { params },
+    );
+  }
+
   /** "Mis subastas": auctions the session user registered for (RF-011). */
   myRegistrations(query: { page: number; pageSize: number }): Observable<AuctionListResult> {
     const params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);

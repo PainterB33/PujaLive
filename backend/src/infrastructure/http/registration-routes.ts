@@ -13,6 +13,10 @@ const listQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+const upcomingQuerySchema = z.object({
+  withinMinutes: z.coerce.number().int().min(1).max(120).default(10),
+});
+
 export interface RegistrationRoutesDeps {
   registrations: RegistrationService;
   auth: AuthService;
@@ -82,6 +86,17 @@ export function registerRegistrationRoutes(
       const userId = await requireUserId(request);
       const query = request.query as z.infer<typeof listQuerySchema>;
       return registrations.listMine(userId, query);
+    },
+  );
+
+  // RF-012: polled by the front (~every 30 s) while a session is open.
+  app.get(
+    "/api/me/registrations/upcoming",
+    { schema: { querystring: upcomingQuerySchema } },
+    async (request) => {
+      const userId = await requireUserId(request);
+      const query = request.query as z.infer<typeof upcomingQuerySchema>;
+      return registrations.listUpcoming(userId, query.withinMinutes);
     },
   );
 }

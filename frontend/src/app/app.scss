@@ -150,6 +150,55 @@
   border-color: var(--ink);
 }
 
+// RF-012: in-app notice bar for registered auctions about to start.
+.notice-bar {
+  border-bottom: var(--border-w) solid var(--ink);
+  background: var(--signal);
+}
+
+.notice-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.notice-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  font-weight: 700;
+}
+
+.notice-item + .notice-item {
+  border-top: var(--border-w) solid var(--ink);
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-link {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.notice-dismiss {
+  appearance: none;
+  border: var(--border-w) solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 36px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
 .content {
   flex: 1;
 }

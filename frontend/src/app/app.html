@@ -56,6 +56,31 @@
     </div>
   </header>
 
+  @if (notices.upcoming().length > 0) {
+    <div class="notice-bar" role="status">
+      <div class="container notice-list">
+        @for (auction of notices.upcoming(); track auction.id) {
+          <p class="notice-item">
+            <span class="notice-text">
+              {{ 'notice.startsSoon' | transloco: { title: auction.title } }}
+            </span>
+            <a class="notice-link" [routerLink]="['/auctions', auction.id]">
+              {{ 'notice.goToRoom' | transloco }}
+            </a>
+            <button
+              type="button"
+              class="notice-dismiss"
+              [attr.aria-label]="'notice.dismiss' | transloco"
+              (click)="notices.dismiss(auction.id)"
+            >
+              ×
+            </button>
+          </p>
+        }
+      </div>
+    </div>
+  }
+
   <main class="content">
     <router-outlet />
   </main>

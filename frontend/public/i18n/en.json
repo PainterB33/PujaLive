@@ -211,6 +211,11 @@
     "INVALID_SIGNATURE": "The payment notification signature is invalid.",
     "AUCTION_NOT_SCHEDULED": "You can only register for scheduled lots."
   },
+  "notice": {
+    "startsSoon": "\"{{title}}\" is about to start.",
+    "goToRoom": "Enter the room",
+    "dismiss": "Dismiss notice"
+  },
   "payment": {
     "title": "Payment",
     "testMoney": "Test money: no real charge is made.",

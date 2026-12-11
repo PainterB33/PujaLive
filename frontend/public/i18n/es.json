@@ -211,6 +211,11 @@
     "INVALID_SIGNATURE": "La firma del aviso de pago no es válida.",
     "AUCTION_NOT_SCHEDULED": "Solo puedes inscribirte a lotes programados."
   },
+  "notice": {
+    "startsSoon": "«{{title}}» está por empezar.",
+    "goToRoom": "Entrar a la sala",
+    "dismiss": "Cerrar aviso"
+  },
   "payment": {
     "title": "Pago",
     "testMoney": "Dinero de prueba: no se cobra dinero real.",
