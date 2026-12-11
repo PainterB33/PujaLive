@@ -189,7 +189,8 @@
     "BACKEND_UNREACHABLE": "No pudimos conectar con el servidor. Revisa que el backend esté encendido y reintenta.",
     "PAYMENT_NOT_FOUND": "No hay un pago para esta subasta.",
     "PAYMENT_EXPIRED": "El plazo de pago expiró.",
-    "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado."
+    "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado.",
+    "INVALID_SIGNATURE": "La firma del aviso de pago no es válida."
   },
   "payment": {
     "title": "Pago",

@@ -189,7 +189,8 @@
     "BACKEND_UNREACHABLE": "We could not reach the server. Check that the backend is running and try again.",
     "PAYMENT_NOT_FOUND": "There is no payment for this auction.",
     "PAYMENT_EXPIRED": "The payment window has expired.",
-    "PAYMENT_ALREADY_PAID": "This payment was already completed."
+    "PAYMENT_ALREADY_PAID": "This payment was already completed.",
+    "INVALID_SIGNATURE": "The payment notification signature is invalid."
   },
   "payment": {
     "title": "Payment",
