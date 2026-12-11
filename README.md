@@ -9,6 +9,7 @@ entry fee. Built as a portfolio project — **zero real money**, Stripe sandbox
 only.
 
 - **Live demo:** https://pujalive.onrender.com
+- **Demo video:** [docs/evidence/demo.gif](docs/evidence/demo.gif) · script: [docs/evidence/demo-script.md](docs/evidence/demo-script.md)
 - **Docs:** [Architecture](ARCHITECTURE.md) · [ADRs](docs/adr) · [Evidence](docs/evidence)
 - **Español:** [README.es.md](README.es.md)
 - **License:** [MIT](LICENSE)

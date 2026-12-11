@@ -9,6 +9,7 @@ más alta y se paga una pequeña cuota de entrada. Hecha como proyecto de
 portafolio — **cero dinero real**, solo sandbox de Stripe.
 
 - **Demo en vivo:** https://pujalive.onrender.com
+- **Vídeo demo:** [docs/evidence/demo.gif](docs/evidence/demo.gif) · guion: [docs/evidence/demo-script.md](docs/evidence/demo-script.md)
 - **Docs:** [Arquitectura](ARCHITECTURE.md) · [ADRs](docs/adr) · [Evidencias](docs/evidence)
 - **English:** [README.md](README.md)
 - **Licencia:** [MIT](LICENSE)
