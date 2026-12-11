@@ -19,6 +19,16 @@
   margin-top: var(--space-1);
 }
 
+.list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.list-page > .alert {
+  margin-bottom: var(--space-6);
+}
+
 .filters {
   border: var(--border-w) solid var(--ink);
   background: var(--surface);

@@ -5,11 +5,25 @@
       <p class="muted">{{ 'auctions.listSubtitle' | transloco }}</p>
     </div>
     @if (authService.isAuthenticated()) {
-      <a class="btn btn-primary" routerLink="/auctions/new">
-        {{ 'auctions.publish' | transloco }}
-      </a>
+      <div class="list-actions">
+        <button
+          type="button"
+          class="btn btn-signal"
+          [disabled]="demoLoading()"
+          (click)="createDemoAuction()"
+        >
+          {{ (demoLoading() ? 'auctions.demoCreating' : 'auctions.demo') | transloco }}
+        </button>
+        <a class="btn btn-primary" routerLink="/auctions/new">
+          {{ 'auctions.publish' | transloco }}
+        </a>
+      </div>
     }
   </header>
+
+  @if (demoErrorCode(); as code) {
+    <p class="alert" role="alert">{{ 'errors.' + code | transloco }}</p>
+  }
 
   <form class="filters" (ngSubmit)="applyFilters()" role="search">
     <div class="filters-search">
