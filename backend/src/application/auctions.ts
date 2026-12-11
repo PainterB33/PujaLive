@@ -160,7 +160,7 @@ function toTiming(record: AuctionRecord): AuctionTiming {
   };
 }
 
-function toPublic(record: AuctionRecord, nowMs: number): PublicAuction {
+export function toPublicAuction(record: AuctionRecord, nowMs: number): PublicAuction {
   return {
     id: record.id,
     title: record.title,
@@ -250,7 +250,7 @@ export class AuctionService {
     });
     const record = await this.deps.auctions.findById(id);
     if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
-    return toPublic(record, nowMs);
+    return toPublicAuction(record, nowMs);
   }
 
   /**
@@ -280,7 +280,7 @@ export class AuctionService {
     });
     const record = await this.deps.auctions.findById(id);
     if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
-    return toPublic(record, nowMs);
+    return toPublicAuction(record, nowMs);
   }
 
   /** RF-003: full replacement edit, only while effectively `scheduled` (RN-08). */
@@ -306,7 +306,7 @@ export class AuctionService {
     });
     const record = await this.deps.auctions.findById(auctionId);
     if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
-    return toPublic(record, nowMs);
+    return toPublicAuction(record, nowMs);
   }
 
   /** RF-003: cancel, only while effectively `scheduled` (RN-08). */
@@ -316,12 +316,12 @@ export class AuctionService {
     await this.deps.auctions.update(auctionId, { status: "cancelled" });
     const record = await this.deps.auctions.findById(auctionId);
     if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
-    return toPublic(record, nowMs);
+    return toPublicAuction(record, nowMs);
   }
 
   private toDetail(record: AuctionRecord, nowMs: number): AuctionDetail {
     return {
-      ...toPublic(record, nowMs),
+      ...toPublicAuction(record, nowMs),
       serverNow: new Date(nowMs).toISOString(),
       winnerAlias: record.winnerAlias,
       leaderAlias: record.leaderAlias,
@@ -385,7 +385,7 @@ export class AuctionService {
       now: new Date(nowMs),
     });
     return {
-      items: rows.map((row) => toPublic(row, nowMs)),
+      items: rows.map((row) => toPublicAuction(row, nowMs)),
       total,
       page: params.page,
       pageSize: params.pageSize,

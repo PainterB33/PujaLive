@@ -97,4 +97,26 @@ export class AuctionsService {
   pay(id: string): Observable<CheckoutRedirect> {
     return this.http.post<CheckoutRedirect>(this.url(`/${id}/pay`), {});
   }
+
+  /** RF-011: subscribe to a scheduled auction (idempotent on the server). */
+  register(id: string): Observable<Auction> {
+    return this.http.post<Auction>(this.url(`/${id}/registration`), {});
+  }
+
+  unregister(id: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${id}/registration`));
+  }
+
+  /** Whether the current session is subscribed to this auction. */
+  registrationStatus(id: string): Observable<{ registered: boolean }> {
+    return this.http.get<{ registered: boolean }>(this.url(`/${id}/registration`));
+  }
+
+  /** "Mis subastas": auctions the session user registered for (RF-011). */
+  myRegistrations(query: { page: number; pageSize: number }): Observable<AuctionListResult> {
+    const params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
+    return this.http.get<AuctionListResult>(this.runtimeConfig.buildUrl('/me/registrations'), {
+      params,
+    });
+  }
 }

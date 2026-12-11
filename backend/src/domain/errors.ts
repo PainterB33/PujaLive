@@ -23,6 +23,8 @@ export const ERROR_CODES = {
   BID_TOO_LATE: "BID_TOO_LATE",
   /** The auction row stayed locked past lock_timeout; the client may retry. */
   AUCTION_BUSY: "AUCTION_BUSY",
+  // Registrations (RF-011..RF-013, F6)
+  AUCTION_NOT_SCHEDULED: "AUCTION_NOT_SCHEDULED",
   // Payments (§5.4, RN-09)
   PAYMENT_NOT_FOUND: "PAYMENT_NOT_FOUND",
   PAYMENT_EXPIRED: "PAYMENT_EXPIRED",

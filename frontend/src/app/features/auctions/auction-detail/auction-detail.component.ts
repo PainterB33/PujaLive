@@ -46,6 +46,9 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   protected readonly paying = signal(false);
   /** `?payment=success|cancel` coming back from hosted checkout (§5.4). */
   protected readonly paymentNotice = signal<'success' | 'cancel' | null>(null);
+  /** RF-011: whether the session user is subscribed to this auction. */
+  protected readonly registered = signal(false);
+  private readonly registering = signal(false);
 
   /** Skew-corrected "now" in epoch ms, refreshed every second (§5.3). */
   private readonly nowSignal = signal(Date.now());
@@ -87,6 +90,7 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.detail.set(null);
     this.live.connect(id);
+    this.refreshRegistration(id);
     this.auctionsService.getById(id).subscribe({
       next: (auction) => {
         // Align the client clock with the server clock at response time.
@@ -226,6 +230,54 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
         this.error.set(toApiError(err));
         this.cancelling.set(false);
         this.confirmCancel.set(false);
+      },
+    });
+  }
+
+  /**
+   * RF-011: the endpoint is anonymous-safe, so this runs for guests too —
+   * they simply get `registered: false`.
+   */
+  private refreshRegistration(auctionId: string): void {
+    this.auctionsService.registrationStatus(auctionId).subscribe({
+      next: (res) => this.registered.set(res.registered),
+      error: () => this.registered.set(false),
+    });
+  }
+
+  /** Registration is offered on scheduled lots to anyone but the seller. */
+  protected canSeeRegistration(auction: AuctionDetail, status: AuctionStatus): boolean {
+    return status === 'scheduled' && !this.isSeller(auction);
+  }
+
+  protected onRegister(): void {
+    const auction = this.auction();
+    if (!auction || this.registering()) return;
+    this.registering.set(true);
+    this.auctionsService.register(auction.id).subscribe({
+      next: () => {
+        this.registered.set(true);
+        this.registering.set(false);
+      },
+      error: (err) => {
+        this.error.set(toApiError(err));
+        this.registering.set(false);
+      },
+    });
+  }
+
+  protected onUnregister(): void {
+    const auction = this.auction();
+    if (!auction || this.registering()) return;
+    this.registering.set(true);
+    this.auctionsService.unregister(auction.id).subscribe({
+      next: () => {
+        this.registered.set(false);
+        this.registering.set(false);
+      },
+      error: (err) => {
+        this.error.set(toApiError(err));
+        this.registering.set(false);
       },
     });
   }

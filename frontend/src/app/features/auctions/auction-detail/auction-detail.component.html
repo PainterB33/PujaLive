@@ -143,6 +143,48 @@
           </div>
         </dl>
 
+        @if (canSeeRegistration(a, status)) {
+          <section class="registration-card" aria-labelledby="registration-title">
+            <h2 id="registration-title" class="bid-panel-title">
+              {{ 'auctions.registration.title' | transloco }}
+            </h2>
+            @if (authService.isAuthenticated()) {
+              @if (registered()) {
+                <p class="registered-note" role="status">
+                  {{ 'auctions.registration.registered' | transloco }}
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  [disabled]="registering()"
+                  (click)="onUnregister()"
+                >
+                  {{ 'auctions.registration.unregister' | transloco }}
+                </button>
+              } @else {
+                <p class="muted small">{{ 'auctions.registration.hint' | transloco }}</p>
+                <button
+                  type="button"
+                  class="btn btn-signal"
+                  [disabled]="registering()"
+                  (click)="onRegister()"
+                >
+                  {{
+                    (registering()
+                      ? 'auctions.registration.registering'
+                      : 'auctions.registration.register'
+                    ) | transloco
+                  }}
+                </button>
+              }
+            } @else {
+              <p class="muted small">
+                <a routerLink="/login">{{ 'auctions.registration.loginToRegister' | transloco }}</a>
+              </p>
+            }
+          </section>
+        }
+
         @if (a.payment; as payment) {
           @if (canSeePayment(a)) {
             <section class="payment-card" aria-labelledby="payment-title">

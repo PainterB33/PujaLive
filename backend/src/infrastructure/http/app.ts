@@ -15,6 +15,7 @@ import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
 import type { BidService } from "../../application/bids.js";
 import type { PaymentService } from "../../application/payments.js";
+import type { RegistrationService } from "../../application/registrations.js";
 import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
@@ -27,6 +28,7 @@ import { registerAuthRoutes } from "./auth-routes.js";
 import { registerDemoRoutes } from "./demo-routes.js";
 import { registerPaymentRoutes } from "./payment-routes.js";
 import { registerRateLimit } from "./rate-limit.js";
+import { registerRegistrationRoutes } from "./registration-routes.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
 export interface AppDependencies {
@@ -44,6 +46,8 @@ export interface AppDependencies {
   auctions?: { service: AuctionService; bids: BidService; photoStorage: PhotoStorage };
   /** Payment use case (§5.4); requires `auth` for the winner-only pay route. */
   payments?: { service: PaymentService; fakeGateway?: FakePaymentGateway };
+  /** Auction registrations (RF-011..RF-013); requires `auth` for session checks. */
+  registrations?: RegistrationService;
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -136,6 +140,13 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       auctions: deps.auctions.service,
       photoStorage: deps.auctions.photoStorage,
       env,
+    });
+  }
+
+  if (deps.auth && deps.registrations) {
+    registerRegistrationRoutes(app, {
+      registrations: deps.registrations,
+      auth: deps.auth,
     });
   }
 

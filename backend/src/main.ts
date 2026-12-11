@@ -4,6 +4,7 @@ import { AuthService } from "./application/auth.js";
 import { BidService } from "./application/bids.js";
 import { PaymentService } from "./application/payments.js";
 import type { AppLogger } from "./application/ports.js";
+import { RegistrationService } from "./application/registrations.js";
 import { StateSweeper } from "./application/sweeper.js";
 import { EnvValidationError, loadEnv } from "./config/env.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
@@ -12,6 +13,7 @@ import { createBidRepository } from "./infrastructure/db/bid-repository.js";
 import { createDb } from "./infrastructure/db/client.js";
 import { runMigrations } from "./infrastructure/db/migrate.js";
 import { createPaymentRepository } from "./infrastructure/db/payment-repository.js";
+import { createRegistrationRepository } from "./infrastructure/db/registration-repository.js";
 import { createSessionRepository } from "./infrastructure/db/session-repository.js";
 import { createSweepRepository } from "./infrastructure/db/sweeper-repository.js";
 import { createUserRepository } from "./infrastructure/db/user-repository.js";
@@ -89,6 +91,12 @@ async function start(): Promise<void> {
     logger: appLogger,
   });
 
+  const registrations = new RegistrationService({
+    registrations: createRegistrationRepository(db.db),
+    auctions: createAuctionRepository(db.db),
+    clock,
+  });
+
   const paymentGateway = createPaymentGateway(env, appLogger);
   const payments = new PaymentService({
     payments: createPaymentRepository(db.db),
@@ -109,6 +117,7 @@ async function start(): Promise<void> {
       service: payments,
       fakeGateway: paymentGateway instanceof FakePaymentGateway ? paymentGateway : undefined,
     },
+    registrations,
     sseHub: events,
   });
   logTarget.app = app;
