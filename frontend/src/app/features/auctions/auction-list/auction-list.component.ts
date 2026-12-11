@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -32,6 +32,7 @@ export class AuctionListComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
   private readonly runtimeConfig = inject(RuntimeConfigService);
+  private readonly router = inject(Router);
 
   protected readonly categories = AUCTION_CATEGORIES;
 
@@ -41,6 +42,8 @@ export class AuctionListComponent implements OnInit {
   protected readonly pageSize = PAGE_SIZE;
   protected readonly loading = signal(false);
   protected readonly errorCode = signal<string | null>(null);
+  protected readonly demoLoading = signal(false);
+  protected readonly demoErrorCode = signal<string | null>(null);
 
   protected q = '';
   protected category: CategoryFilter = '';
@@ -74,6 +77,19 @@ export class AuctionListComponent implements OnInit {
   protected applyFilters(): void {
     this.page.set(1);
     this.load();
+  }
+
+  /** RF-009: creates the 2-minute demo lot and opens its live room. */
+  protected createDemoAuction(): void {
+    this.demoLoading.set(true);
+    this.demoErrorCode.set(null);
+    this.auctionsService
+      .createDemo()
+      .pipe(finalize(() => this.demoLoading.set(false)))
+      .subscribe({
+        next: (auction) => void this.router.navigate(['/auctions', auction.id]),
+        error: (err) => this.demoErrorCode.set(toApiError(err).code),
+      });
   }
 
   protected goToPage(page: number): void {

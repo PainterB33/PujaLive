@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -75,6 +75,7 @@ export class AuctionFormComponent implements OnInit, OnDestroy {
   protected photo: File | null = null;
 
   private objectUrl: string | null = null;
+  private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -119,6 +120,19 @@ export class AuctionFormComponent implements OnInit, OnDestroy {
     } else {
       this.photoPreview.set(null);
     }
+    this.clearFieldError('photo');
+  }
+
+  /** Clears a newly picked file; in edit mode the stored photo stays. */
+  protected onRemovePhoto(): void {
+    this.photo = null;
+    this.revokePreview();
+    const editing = this.editing();
+    this.photoPreview.set(
+      editing ? this.runtimeConfig.resolveAssetUrl(editing.photoUrl) : null,
+    );
+    const input = this.photoInput()?.nativeElement;
+    if (input) input.value = '';
     this.clearFieldError('photo');
   }
 

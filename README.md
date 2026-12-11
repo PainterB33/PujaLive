@@ -178,8 +178,10 @@ uploads volume (photos).
 
 Without Docker: copy `.env.example` to `.env`, point `DATABASE_URL` at any
 Postgres, then `npm --prefix backend run dev` (API on :3000; it also serves a
-previously built SPA if `backend/public/index.html` exists). Demo users / seed
-script arrive in F5 (`backend/scripts/seed`).
+previously built SPA if `backend/public/index.html` exists). Load demo data with
+`npm --prefix backend run seed` — idempotent: 8 demo accounts and 24 auctions
+across scheduled/live/ended/cancelled states, with generated category photos
+uploaded through `PhotoStorage`.
 
 ### Load & resilience probes
 

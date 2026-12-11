@@ -1,0 +1,17 @@
+{
+  "name": "pujalive-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests (Playwright) for PujaLive — RNF-013.",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "typescript": "5.9.3"
+  }
+}

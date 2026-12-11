@@ -61,6 +61,11 @@ export class AuctionsService {
     return this.http.post<Auction>(this.url(''), form);
   }
 
+  /** RF-009: one-click demo lot that starts now and lasts 2 minutes. */
+  createDemo(): Observable<Auction> {
+    return this.http.post<Auction>(this.runtimeConfig.buildUrl('/demo/auctions'), {});
+  }
+
   update(
     id: string,
     payload: AuctionFormPayload,

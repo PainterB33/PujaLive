@@ -19,6 +19,8 @@
     "listTitle": "Lots on the floor",
     "listSubtitle": "Browse, filter and find your next lot.",
     "publish": "Sell a lot",
+    "demo": "Demo auction",
+    "demoCreating": "Creating…",
     "searchLabel": "Search lots",
     "searchPlaceholder": "Search by title…",
     "search": "Search",
@@ -132,6 +134,7 @@
     "durationHint": "Between 2 minutes and 7 days.",
     "photo": "Lot photo",
     "photoHint": "JPG, PNG or WebP · max 2 MB.",
+    "removePhoto": "Remove photo",
     "errors": {
       "title": "The title must be between {{min}} and {{max}} characters.",
       "description": "The description must be between {{min}} and {{max}} characters.",
@@ -187,7 +190,8 @@
     "BACKEND_UNREACHABLE": "We could not reach the server. Check that the backend is running and try again.",
     "PAYMENT_NOT_FOUND": "There is no payment for this auction.",
     "PAYMENT_EXPIRED": "The payment window has expired.",
-    "PAYMENT_ALREADY_PAID": "This payment was already completed."
+    "PAYMENT_ALREADY_PAID": "This payment was already completed.",
+    "INVALID_SIGNATURE": "The payment notification signature is invalid."
   },
   "payment": {
     "title": "Payment",

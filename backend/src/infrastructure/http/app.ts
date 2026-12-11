@@ -24,6 +24,7 @@ import type { FakePaymentGateway } from "../payments/fake-payment-gateway.js";
 import { registerAuctionRoutes } from "./auction-routes.js";
 import { registerAuctionStreamRoutes } from "./auction-stream-routes.js";
 import { registerAuthRoutes } from "./auth-routes.js";
+import { registerDemoRoutes } from "./demo-routes.js";
 import { registerPaymentRoutes } from "./payment-routes.js";
 import { registerRateLimit } from "./rate-limit.js";
 import { createOriginCheckHook } from "./origin-check.js";
@@ -93,7 +94,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
+        imgSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
         connectSrc,
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
@@ -129,6 +130,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       bids: deps.auctions.bids,
       auth: deps.auth,
       photoStorage: deps.auctions.photoStorage,
+    });
+    registerDemoRoutes(app, {
+      auth: deps.auth,
+      auctions: deps.auctions.service,
+      photoStorage: deps.auctions.photoStorage,
+      env,
     });
   }
 

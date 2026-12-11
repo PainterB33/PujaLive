@@ -186,6 +186,9 @@ export interface AuctionServiceDeps {
   clock: Clock;
 }
 
+/** RF-009: the "Subasta demo" lot starts immediately and lasts 2 minutes. */
+const DEMO_AUCTION_DURATION_SECONDS = 120;
+
 export class AuctionService {
   constructor(private readonly deps: AuctionServiceDeps) {}
 
@@ -244,6 +247,36 @@ export class AuctionService {
       closesAt: new Date(value.closesAt),
       status: "scheduled",
       isDemo: false,
+    });
+    const record = await this.deps.auctions.findById(id);
+    if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);
+    return toPublic(record, nowMs);
+  }
+
+  /**
+   * RF-009: one-click demo lot. Starts now and lasts 2 minutes, so it skips
+   * the public create validation (which requires a future `startsAt`).
+   * `photoUrl` must come from PhotoStorage, like a regular create.
+   */
+  async createDemo(sellerId: string, photoUrl: string | undefined): Promise<PublicAuction> {
+    const nowMs = this.nowMs();
+    if (!photoUrl) {
+      throw new UseCaseError(ERROR_CODES.VALIDATION_ERROR, 400, "photo");
+    }
+    const now = new Date(nowMs);
+    const { id } = await this.deps.auctions.create({
+      sellerId,
+      title: "Subasta demo relámpago",
+      description: "Lote de demostración: empieza ya y dura 2 minutos.",
+      category: "other",
+      photoUrl,
+      startingPrice: 50_000,
+      minIncrement: 5_000,
+      startsAt: now,
+      durationSeconds: DEMO_AUCTION_DURATION_SECONDS,
+      closesAt: new Date(nowMs + DEMO_AUCTION_DURATION_SECONDS * 1000),
+      status: "live",
+      isDemo: true,
     });
     const record = await this.deps.auctions.findById(id);
     if (!record) throw new UseCaseError(ERROR_CODES.INTERNAL_ERROR, 500);

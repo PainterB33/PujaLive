@@ -19,6 +19,8 @@
     "listTitle": "Lotes en sala",
     "listSubtitle": "Mira, filtra y encuentra tu próximo lote.",
     "publish": "Publicar lote",
+    "demo": "Subasta demo",
+    "demoCreating": "Creando…",
     "searchLabel": "Buscar lotes",
     "searchPlaceholder": "Buscar por título…",
     "search": "Buscar",
@@ -132,6 +134,7 @@
     "durationHint": "Entre 2 minutos y 7 días.",
     "photo": "Foto del lote",
     "photoHint": "JPG, PNG o WebP · máximo 2 MB.",
+    "removePhoto": "Quitar foto",
     "errors": {
       "title": "El título debe tener entre {{min}} y {{max}} caracteres.",
       "description": "La descripción debe tener entre {{min}} y {{max}} caracteres.",
@@ -187,7 +190,8 @@
     "BACKEND_UNREACHABLE": "No pudimos conectar con el servidor. Revisa que el backend esté encendido y reintenta.",
     "PAYMENT_NOT_FOUND": "No hay un pago para esta subasta.",
     "PAYMENT_EXPIRED": "El plazo de pago expiró.",
-    "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado."
+    "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado.",
+    "INVALID_SIGNATURE": "La firma del aviso de pago no es válida."
   },
   "payment": {
     "title": "Pago",

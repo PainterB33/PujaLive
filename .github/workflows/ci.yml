@@ -139,3 +139,99 @@ jobs:
       - name: Skip notice (skeleton phase)
         if: steps.check_frontend.outputs.exists == 'false'
         run: echo "frontend/package.json not created yet; skipping frontend checks."
+
+  e2e:
+    name: E2E (Playwright, RNF-013)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pujalive
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pujalive"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/pujalive
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/pujalive
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Install and build backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Bundle SPA into the backend public dir
+        run: |
+          mkdir -p backend/public
+          cp -r frontend/dist/pujalive-frontend/browser/* backend/public/
+
+      - name: Install e2e dependencies and browser
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start backend (migrations run on boot)
+        working-directory: backend
+        env:
+          NODE_ENV: development
+          PORT: "3000"
+          APP_BASE_URL: http://localhost:3000
+          PAYMENT_PROVIDER: fake
+          ALLOW_FAKE_PAYMENTS: "true"
+          EMAIL_PROVIDER: console
+          PHOTO_STORAGE: local
+          LOCAL_UPLOAD_DIR: /tmp/pujalive-uploads
+          DEMO_MODE_ENABLED: "true"
+          SWEEPER_INTERVAL_MS: "1000"
+        run: |
+          nohup node dist/main.js > /tmp/pujalive-backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/api/health > /dev/null; then
+              echo "backend is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "backend did not start" >&2
+          cat /tmp/pujalive-backend.log >&2
+          exit 1
+
+      - name: Run Playwright E2E
+        working-directory: e2e
+        run: npm test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 7
