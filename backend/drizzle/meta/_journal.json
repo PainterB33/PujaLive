@@ -22,6 +22,20 @@
       "when": 1796850744494,
       "tag": "0002_flimsy_randall",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797024062508,
+      "tag": "0003_registrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797026164731,
+      "tag": "0004_email_verifications",
+      "breakpoints": true
     }
   ]
 }

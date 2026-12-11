@@ -1,0 +1,106 @@
+<section class="mine-page container">
+  <header class="mine-head">
+    <div>
+      <h1>{{ 'mine.title' | transloco }}</h1>
+      <p class="muted">{{ 'mine.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (loading() && items().length === 0) {
+    <div class="view-state" role="status">
+      <h2>{{ 'auctions.loading' | transloco }}</h2>
+    </div>
+  } @else if (errorCode(); as code) {
+    <div class="view-state view-state-error" role="alert">
+      <h2>{{ 'auctions.loadErrorTitle' | transloco }}</h2>
+      <p>{{ 'errors.' + code | transloco }}</p>
+      <button type="button" class="btn btn-primary" (click)="load()">
+        {{ 'auctions.retry' | transloco }}
+      </button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="view-state">
+      <h2>{{ 'mine.emptyTitle' | transloco }}</h2>
+      <p class="muted">{{ 'mine.emptyBody' | transloco }}</p>
+      <a class="btn btn-primary" routerLink="/">{{ 'mine.browse' | transloco }}</a>
+    </div>
+  } @else {
+    <div class="tickets" aria-live="polite">
+      @for (auction of items(); track auction.id) {
+        <article class="ticket">
+          <a class="ticket-strip" [routerLink]="['/auctions', auction.id]">
+            <span class="lot-no mono">
+              {{ 'auctions.lotPrefix' | transloco }} {{ lotNumber(auction.id) }}
+            </span>
+            <span
+              class="tag"
+              [class.tag-live]="auction.status === 'live'"
+              [class.tag-ended]="auction.status === 'ended'"
+              [class.tag-cancelled]="auction.status === 'cancelled'"
+            >
+              @if (auction.status === 'live') {
+                <span class="live-dot" aria-hidden="true"></span>
+              }
+              {{ statusKey(auction.status) | transloco }}
+            </span>
+          </a>
+
+          <a class="ticket-body" [routerLink]="['/auctions', auction.id]">
+            <img
+              class="ticket-photo"
+              [src]="photoOf(auction)"
+              [alt]="auction.title"
+              loading="lazy"
+            />
+            <div class="ticket-info">
+              <h2 class="ticket-title">{{ auction.title }}</h2>
+              <p class="ticket-meta muted small">
+                {{ 'auctions.bySeller' | transloco: { alias: auction.sellerAlias } }} ·
+                {{ 'auctions.categories.' + auction.category | transloco }}
+              </p>
+              <p class="ticket-price score">{{ formatPrice(priceOf(auction)) }}</p>
+              <p class="ticket-sub muted small">
+                @if (auction.status === 'scheduled') {
+                  {{ 'auctions.startsAt' | transloco }} {{ formatDate(auction.startsAt) }}
+                } @else if (auction.status === 'live') {
+                  {{ 'auctions.closesAt' | transloco }} {{ formatDate(auction.closesAt) }}
+                } @else {
+                  {{ 'auctions.bidsCount' | transloco: { count: auction.bidCount } }}
+                }
+              </p>
+            </div>
+          </a>
+
+          <footer class="ticket-foot">
+            <span class="mono small">
+              {{ 'auctions.minNext' | transloco }}
+              <strong>{{ formatPrice(nextBidOf(auction)) }}</strong>
+            </span>
+            <span class="tag tag-muted small">
+              {{ 'auctions.bidCountLabel' | transloco: { count: auction.bidCount } }}
+            </span>
+          </footer>
+        </article>
+      }
+    </div>
+
+    @if (totalPages > 1) {
+      <nav class="pager" aria-label="{{ 'auctions.pagination' | transloco }}">
+        <button type="button" class="btn" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+          {{ 'auctions.prevPage' | transloco }}
+        </button>
+        <span class="mono muted">{{
+          'auctions.pageOf' | transloco: { page: page(), total: totalPages }
+        }}</span>
+        <button
+          type="button"
+          class="btn"
+          [disabled]="page() >= totalPages"
+          (click)="goToPage(page() + 1)"
+        >
+          {{ 'auctions.nextPage' | transloco }}
+        </button>
+      </nav>
+    }
+  }
+</section>

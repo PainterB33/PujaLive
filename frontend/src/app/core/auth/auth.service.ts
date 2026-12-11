@@ -63,6 +63,14 @@ export class AuthService {
     );
   }
 
+  /** RF-013: exchange the emailed token for a verified account. */
+  verifyEmail(token: string): Observable<{ verified: boolean }> {
+    return this.http.post<{ verified: boolean }>(
+      this.runtimeConfig.buildUrl('/auth/verify-email'),
+      { token },
+    );
+  }
+
   logout(): Observable<void> {
     return this.http
       .post<void>(this.runtimeConfig.buildUrl('/auth/logout'), {})

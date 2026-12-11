@@ -159,6 +159,47 @@ export const paymentEvents = pgTable(
   (table) => [primaryKey({ columns: [table.provider, table.eventId] })],
 );
 
+/**
+ * Auction registrations (RF-011..RF-013, §6): one row per user+auction.
+ * `in_app_notified_at` / `email_sent_at` are set by the notice senders (F6);
+ * `email_sent_at` is written only after a successful send (best effort).
+ */
+export const registrations = pgTable(
+  "registrations",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    auctionId: uuid("auction_id")
+      .notNull()
+      .references(() => auctions.id, { onDelete: "cascade" }),
+    inAppNotifiedAt: timestamp("in_app_notified_at", { withTimezone: true, mode: "date" }),
+    emailSentAt: timestamp("email_sent_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.auctionId] }),
+    index("registrations_auction_id_idx").on(table.auctionId),
+  ],
+);
+
+/**
+ * Email verification tokens (RF-013, §6): only the SHA-256 hash is stored.
+ * A user may hold several outstanding tokens; each is single-use.
+ */
+export const emailVerifications = pgTable(
+  "email_verifications",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("email_verifications_user_id_idx").on(table.userId)],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type SessionRow = typeof sessions.$inferSelect;
@@ -171,3 +212,7 @@ export type PaymentRow = typeof payments.$inferSelect;
 export type NewPaymentRow = typeof payments.$inferInsert;
 export type PaymentEventRow = typeof paymentEvents.$inferSelect;
 export type NewPaymentEventRow = typeof paymentEvents.$inferInsert;
+export type RegistrationRow = typeof registrations.$inferSelect;
+export type NewRegistrationRow = typeof registrations.$inferInsert;
+export type EmailVerificationRow = typeof emailVerifications.$inferSelect;
+export type NewEmailVerificationRow = typeof emailVerifications.$inferInsert;

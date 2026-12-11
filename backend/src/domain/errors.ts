@@ -15,6 +15,8 @@ export const ERROR_CODES = {
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
   EMAIL_ALREADY_REGISTERED: "EMAIL_ALREADY_REGISTERED",
   DEMO_MODE_DISABLED: "DEMO_MODE_DISABLED",
+  /** Verification link missing, already used or expired (RF-013). */
+  EMAIL_TOKEN_INVALID: "EMAIL_TOKEN_INVALID",
   // Bids (§5.1, RN-02..RN-06, RN-10)
   BID_SELF: "BID_SELF",
   AUCTION_NOT_LIVE: "AUCTION_NOT_LIVE",
@@ -23,6 +25,10 @@ export const ERROR_CODES = {
   BID_TOO_LATE: "BID_TOO_LATE",
   /** The auction row stayed locked past lock_timeout; the client may retry. */
   AUCTION_BUSY: "AUCTION_BUSY",
+  // Registrations (RF-011..RF-013, F6)
+  AUCTION_NOT_SCHEDULED: "AUCTION_NOT_SCHEDULED",
+  // Demo bidders (RF-014, F6)
+  AUCTION_NOT_DEMO: "AUCTION_NOT_DEMO",
   // Payments (§5.4, RN-09)
   PAYMENT_NOT_FOUND: "PAYMENT_NOT_FOUND",
   PAYMENT_EXPIRED: "PAYMENT_EXPIRED",

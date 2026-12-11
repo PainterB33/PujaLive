@@ -238,6 +238,13 @@ const rawEnvSchema = z
     }
 
     // Email provider guards
+    if (data.NODE_ENV === "production" && data.EMAIL_PROVIDER === "console") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "EMAIL_PROVIDER=console is forbidden in production (use brevo)",
+      });
+    }
     if (data.EMAIL_PROVIDER === "brevo") {
       if (!data.BREVO_API_KEY) {
         ctx.addIssue({

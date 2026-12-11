@@ -59,6 +59,19 @@ describe("Environment validation", () => {
     ).toThrow(/COOKIE_SECURE/);
   });
 
+  it("forbids EMAIL_PROVIDER=console in production", () => {
+    expect(() =>
+      parseEnv({
+        ...BASE_TEST_ENV,
+        NODE_ENV: "production",
+        PAYMENT_PROVIDER: "stripe",
+        STRIPE_SECRET_KEY: "sk_test_x",
+        STRIPE_WEBHOOK_SECRET: "whsec_x",
+        COOKIE_SECURE: "true",
+      }),
+    ).toThrow(/EMAIL_PROVIDER=console is forbidden in production/);
+  });
+
   it("rejects malformed CORS origins", () => {
     expect(() =>
       parseEnv({ ...BASE_TEST_ENV, CORS_ALLOWED_ORIGINS: "https://app.example.com/path" }),

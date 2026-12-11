@@ -1,13 +1,13 @@
 {
   "test": "RNF-006",
-  "generatedAt": "2026-12-09T22:46:56.974Z",
+  "generatedAt": "2026-12-11T22:34:41.702Z",
   "concurrency": {
     "bidders": 50,
     "repetitions": 100
   },
   "totals": {
-    "accepted": 1270,
-    "rejected": 3730,
+    "accepted": 1875,
+    "rejected": 3125,
     "winnersOk": 100,
     "paymentsOk": 100,
     "invariantsOk": 100,
@@ -17,16 +17,16 @@
   "reps": [
     {
       "rep": 0,
-      "accepted": 13,
-      "rejected": 37,
+      "accepted": 9,
+      "rejected": 41,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 1,
-      "accepted": 16,
-      "rejected": 34,
+      "accepted": 10,
+      "rejected": 40,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
@@ -41,32 +41,32 @@
     },
     {
       "rep": 3,
-      "accepted": 17,
-      "rejected": 33,
+      "accepted": 6,
+      "rejected": 44,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 4,
-      "accepted": 11,
-      "rejected": 39,
+      "accepted": 16,
+      "rejected": 34,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 5,
-      "accepted": 9,
-      "rejected": 41,
+      "accepted": 11,
+      "rejected": 39,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 6,
-      "accepted": 11,
-      "rejected": 39,
+      "accepted": 14,
+      "rejected": 36,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
@@ -81,38 +81,14 @@
     },
     {
       "rep": 8,
-      "accepted": 15,
-      "rejected": 35,
+      "accepted": 12,
+      "rejected": 38,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 9,
-      "accepted": 7,
-      "rejected": 43,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 10,
-      "accepted": 13,
-      "rejected": 37,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 11,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 12,
       "accepted": 10,
       "rejected": 40,
       "winnerMatchesLastBidder": true,
@@ -120,49 +96,73 @@
       "invariantsOk": true
     },
     {
+      "rep": 10,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 11,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 12,
+      "accepted": 23,
+      "rejected": 27,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
       "rep": 13,
-      "accepted": 16,
-      "rejected": 34,
+      "accepted": 19,
+      "rejected": 31,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 14,
-      "accepted": 16,
-      "rejected": 34,
+      "accepted": 22,
+      "rejected": 28,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 15,
-      "accepted": 6,
-      "rejected": 44,
+      "accepted": 17,
+      "rejected": 33,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 16,
-      "accepted": 16,
-      "rejected": 34,
+      "accepted": 21,
+      "rejected": 29,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 17,
-      "accepted": 9,
-      "rejected": 41,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 18,
-      "accepted": 12,
-      "rejected": 38,
+      "accepted": 18,
+      "rejected": 32,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
@@ -177,342 +177,62 @@
     },
     {
       "rep": 20,
-      "accepted": 17,
-      "rejected": 33,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 21,
-      "accepted": 12,
-      "rejected": 38,
+      "accepted": 15,
+      "rejected": 35,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 22,
-      "accepted": 13,
-      "rejected": 37,
+      "accepted": 14,
+      "rejected": 36,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 23,
-      "accepted": 11,
-      "rejected": 39,
+      "accepted": 18,
+      "rejected": 32,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 24,
-      "accepted": 12,
-      "rejected": 38,
+      "accepted": 13,
+      "rejected": 37,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 25,
-      "accepted": 21,
-      "rejected": 29,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 26,
-      "accepted": 15,
-      "rejected": 35,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 27,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 28,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 29,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 30,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 31,
-      "accepted": 12,
-      "rejected": 38,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 32,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 33,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 34,
-      "accepted": 10,
-      "rejected": 40,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 35,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 36,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 37,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 38,
-      "accepted": 13,
-      "rejected": 37,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 39,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 40,
-      "accepted": 13,
-      "rejected": 37,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 41,
-      "accepted": 8,
-      "rejected": 42,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 42,
-      "accepted": 8,
-      "rejected": 42,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 43,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 44,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 45,
-      "accepted": 8,
-      "rejected": 42,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 46,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 47,
-      "accepted": 12,
-      "rejected": 38,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 48,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 49,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 50,
-      "accepted": 13,
-      "rejected": 37,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 51,
-      "accepted": 10,
-      "rejected": 40,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 52,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 53,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 54,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 55,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 56,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 57,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 58,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 59,
-      "accepted": 10,
-      "rejected": 40,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 60,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 61,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 62,
       "accepted": 22,
       "rejected": 28,
       "winnerMatchesLastBidder": true,
@@ -520,159 +240,15 @@
       "invariantsOk": true
     },
     {
-      "rep": 63,
-      "accepted": 17,
-      "rejected": 33,
+      "rep": 28,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
-      "rep": 64,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 65,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 66,
-      "accepted": 10,
-      "rejected": 40,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 67,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 68,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 69,
-      "accepted": 12,
-      "rejected": 38,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 70,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 71,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 72,
-      "accepted": 14,
-      "rejected": 36,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 73,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 74,
-      "accepted": 16,
-      "rejected": 34,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 75,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 76,
-      "accepted": 11,
-      "rejected": 39,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 77,
-      "accepted": 10,
-      "rejected": 40,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 78,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 79,
-      "accepted": 13,
-      "rejected": 37,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 80,
-      "accepted": 12,
-      "rejected": 38,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 81,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 82,
+      "rep": 29,
       "accepted": 19,
       "rejected": 31,
       "winnerMatchesLastBidder": true,
@@ -680,39 +256,7 @@
       "invariantsOk": true
     },
     {
-      "rep": 83,
-      "accepted": 17,
-      "rejected": 33,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 84,
-      "accepted": 15,
-      "rejected": 35,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 85,
-      "accepted": 12,
-      "rejected": 38,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 86,
-      "accepted": 9,
-      "rejected": 41,
-      "winnerMatchesLastBidder": true,
-      "payments": 1,
-      "invariantsOk": true
-    },
-    {
-      "rep": 87,
+      "rep": 30,
       "accepted": 21,
       "rejected": 29,
       "winnerMatchesLastBidder": true,
@@ -720,7 +264,191 @@
       "invariantsOk": true
     },
     {
-      "rep": 88,
+      "rep": 31,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 32,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 33,
+      "accepted": 23,
+      "rejected": 27,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 34,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 35,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 36,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 37,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 38,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 39,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 40,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 41,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 42,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 43,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 44,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 45,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 46,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 47,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 48,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 49,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 50,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 51,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 52,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 53,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 54,
       "accepted": 15,
       "rejected": 35,
       "winnerMatchesLastBidder": true,
@@ -728,39 +456,199 @@
       "invariantsOk": true
     },
     {
-      "rep": 89,
-      "accepted": 11,
-      "rejected": 39,
+      "rep": 55,
+      "accepted": 18,
+      "rejected": 32,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
-      "rep": 90,
-      "accepted": 10,
-      "rejected": 40,
+      "rep": 56,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
-      "rep": 91,
-      "accepted": 10,
-      "rejected": 40,
+      "rep": 57,
+      "accepted": 21,
+      "rejected": 29,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
-      "rep": 92,
-      "accepted": 13,
-      "rejected": 37,
+      "rep": 58,
+      "accepted": 18,
+      "rejected": 32,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
-      "rep": 93,
+      "rep": 59,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 60,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 61,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 62,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 63,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 64,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 65,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 66,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 67,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 68,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 69,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 70,
+      "accepted": 17,
+      "rejected": 33,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 71,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 72,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 73,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 74,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 75,
+      "accepted": 23,
+      "rejected": 27,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 76,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 77,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 78,
+      "accepted": 19,
+      "rejected": 31,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 79,
       "accepted": 12,
       "rejected": 38,
       "winnerMatchesLastBidder": true,
@@ -768,49 +656,161 @@
       "invariantsOk": true
     },
     {
+      "rep": 80,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 81,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 82,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 83,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 84,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 85,
+      "accepted": 21,
+      "rejected": 29,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 86,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 87,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 88,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 89,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 90,
+      "accepted": 18,
+      "rejected": 32,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 91,
+      "accepted": 22,
+      "rejected": 28,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 92,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
+      "rep": 93,
+      "accepted": 20,
+      "rejected": 30,
+      "winnerMatchesLastBidder": true,
+      "payments": 1,
+      "invariantsOk": true
+    },
+    {
       "rep": 94,
-      "accepted": 9,
-      "rejected": 41,
+      "accepted": 22,
+      "rejected": 28,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 95,
-      "accepted": 15,
-      "rejected": 35,
+      "accepted": 22,
+      "rejected": 28,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 96,
-      "accepted": 11,
-      "rejected": 39,
+      "accepted": 20,
+      "rejected": 30,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 97,
-      "accepted": 8,
-      "rejected": 42,
+      "accepted": 19,
+      "rejected": 31,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 98,
-      "accepted": 10,
-      "rejected": 40,
+      "accepted": 19,
+      "rejected": 31,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true
     },
     {
       "rep": 99,
-      "accepted": 13,
-      "rejected": 37,
+      "accepted": 21,
+      "rejected": 29,
       "winnerMatchesLastBidder": true,
       "payments": 1,
       "invariantsOk": true

@@ -14,7 +14,10 @@ import {
 import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
 import type { BidService } from "../../application/bids.js";
+import type { DemoBotService } from "../../application/demo-bots.js";
 import type { PaymentService } from "../../application/payments.js";
+import type { RegistrationService } from "../../application/registrations.js";
+import type { EmailVerificationService } from "../../application/verification.js";
 import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
@@ -27,6 +30,7 @@ import { registerAuthRoutes } from "./auth-routes.js";
 import { registerDemoRoutes } from "./demo-routes.js";
 import { registerPaymentRoutes } from "./payment-routes.js";
 import { registerRateLimit } from "./rate-limit.js";
+import { registerRegistrationRoutes } from "./registration-routes.js";
 import { createOriginCheckHook } from "./origin-check.js";
 
 export interface AppDependencies {
@@ -40,10 +44,16 @@ export interface AppDependencies {
   spaRoot?: string;
   /** Auth use-case service; when provided, /api/auth/* routes are registered. */
   auth?: AuthService;
+  /** RF-013 email verification; requires `auth`. */
+  verification?: EmailVerificationService;
   /** Auction + bid use cases and photo storage; requires `auth` for session checks. */
   auctions?: { service: AuctionService; bids: BidService; photoStorage: PhotoStorage };
   /** Payment use case (§5.4); requires `auth` for the winner-only pay route. */
   payments?: { service: PaymentService; fakeGateway?: FakePaymentGateway };
+  /** Auction registrations (RF-011..RF-013); requires `auth` for session checks. */
+  registrations?: RegistrationService;
+  /** RF-014 demo bidders; enables POST /api/demo/auctions/:id/bots. */
+  demoBots?: DemoBotService;
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -121,7 +131,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await registerRateLimit(app);
 
   if (deps.auth) {
-    registerAuthRoutes(app, { auth: deps.auth, env });
+    registerAuthRoutes(app, { auth: deps.auth, env, verification: deps.verification });
   }
 
   if (deps.auth && deps.auctions) {
@@ -136,6 +146,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       auctions: deps.auctions.service,
       photoStorage: deps.auctions.photoStorage,
       env,
+      demoBots: deps.demoBots,
+    });
+  }
+
+  if (deps.auth && deps.registrations) {
+    registerRegistrationRoutes(app, {
+      registrations: deps.registrations,
+      auth: deps.auth,
     });
   }
 

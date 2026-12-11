@@ -4,6 +4,7 @@
     "tagline": "Subastas en vivo",
     "navLabel": "Navegación principal",
     "navLots": "Lotes",
+    "navMine": "Mis subastas",
     "navPublish": "Publicar lote",
     "login": "Entrar",
     "register": "Registro",
@@ -80,7 +81,23 @@
       "cancelled": "Cancelada"
     },
     "loadErrorTitle": "No pudimos cargar los lotes.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "registration": {
+      "title": "Aviso de inicio",
+      "hint": "Te avisaremos dentro de la app y por correo cuando el lote esté por empezar.",
+      "register": "Inscribirme",
+      "registering": "Inscribiendo…",
+      "registered": "Inscrito: te avisaremos cuando empiece.",
+      "unregister": "Quitar inscripción",
+      "loginToRegister": "Entra para inscribirte y recibir el aviso."
+    }
+  },
+  "mine": {
+    "title": "Mis subastas",
+    "subtitle": "Los lotes programados a los que te inscribiste.",
+    "emptyTitle": "Aún no te has inscrito a nada.",
+    "emptyBody": "Explora los lotes y usa «Inscribirme» para recibir el aviso de inicio.",
+    "browse": "Ver lotes"
   },
   "sala": {
     "scheduledKicker": "Lote programado",
@@ -120,7 +137,15 @@
     "historyEmpty": "Aún no hay pujas.",
     "historyBidder": "Postor",
     "historyAmount": "Valor",
-    "historyTime": "Hora"
+    "historyTime": "Hora",
+    "demoBots": {
+      "title": "Postores demo",
+      "hint": "Tres postores automáticos pujarán el mínimo cada pocos segundos.",
+      "activate": "Poner postores demo",
+      "activating": "Activando…",
+      "active": "Postores demo activos en esta sala.",
+      "loginToActivate": "Entra para activar los postores demo"
+    }
   },
   "form": {
     "title": "Título",
@@ -191,7 +216,23 @@
     "PAYMENT_NOT_FOUND": "No hay un pago para esta subasta.",
     "PAYMENT_EXPIRED": "El plazo de pago expiró.",
     "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado.",
-    "INVALID_SIGNATURE": "La firma del aviso de pago no es válida."
+    "INVALID_SIGNATURE": "La firma del aviso de pago no es válida.",
+    "AUCTION_NOT_SCHEDULED": "Solo puedes inscribirte a lotes programados.",
+    "EMAIL_TOKEN_INVALID": "El enlace de verificación no es válido o ya venció. Regístrate de nuevo para recibir otro.",
+    "AUCTION_NOT_DEMO": "Los postores demo solo funcionan en subastas demo."
+  },
+  "verify": {
+    "title": "Verificar correo",
+    "checking": "Verificando tu enlace…",
+    "success": "¡Correo verificado!",
+    "successBody": "Ya puedes recibir los avisos de las subastas a las que te inscribas.",
+    "error": "No pudimos verificar el enlace.",
+    "goHome": "Ir a PujaLive"
+  },
+  "notice": {
+    "startsSoon": "«{{title}}» está por empezar.",
+    "goToRoom": "Entrar a la sala",
+    "dismiss": "Cerrar aviso"
   },
   "payment": {
     "title": "Pago",

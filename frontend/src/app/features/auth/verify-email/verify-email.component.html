@@ -1,0 +1,21 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <h1>{{ 'verify.title' | transloco }}</h1>
+
+    @if (state() === 'checking') {
+      <p class="muted" role="status">{{ 'verify.checking' | transloco }}</p>
+    } @else if (state() === 'success') {
+      <p class="verify-ok" role="status">{{ 'verify.success' | transloco }}</p>
+      <p class="muted">{{ 'verify.successBody' | transloco }}</p>
+      <a class="btn btn-primary btn-block" routerLink="/">{{ 'verify.goHome' | transloco }}</a>
+    } @else {
+      <p class="alert" role="alert">
+        {{ 'verify.error' | transloco }}
+        @if (error(); as err) {
+          <span class="small">({{ 'errors.' + err.code | transloco }})</span>
+        }
+      </p>
+      <a class="btn btn-primary btn-block" routerLink="/">{{ 'verify.goHome' | transloco }}</a>
+    }
+  </div>
+</section>

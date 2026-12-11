@@ -143,6 +143,48 @@
           </div>
         </dl>
 
+        @if (canSeeRegistration(a, status)) {
+          <section class="registration-card" aria-labelledby="registration-title">
+            <h2 id="registration-title" class="bid-panel-title">
+              {{ 'auctions.registration.title' | transloco }}
+            </h2>
+            @if (authService.isAuthenticated()) {
+              @if (registered()) {
+                <p class="registered-note" role="status">
+                  {{ 'auctions.registration.registered' | transloco }}
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  [disabled]="registering()"
+                  (click)="onUnregister()"
+                >
+                  {{ 'auctions.registration.unregister' | transloco }}
+                </button>
+              } @else {
+                <p class="muted small">{{ 'auctions.registration.hint' | transloco }}</p>
+                <button
+                  type="button"
+                  class="btn btn-signal"
+                  [disabled]="registering()"
+                  (click)="onRegister()"
+                >
+                  {{
+                    (registering()
+                      ? 'auctions.registration.registering'
+                      : 'auctions.registration.register'
+                    ) | transloco
+                  }}
+                </button>
+              }
+            } @else {
+              <p class="muted small">
+                <a routerLink="/login">{{ 'auctions.registration.loginToRegister' | transloco }}</a>
+              </p>
+            }
+          </section>
+        }
+
         @if (a.payment; as payment) {
           @if (canSeePayment(a)) {
             <section class="payment-card" aria-labelledby="payment-title">
@@ -189,6 +231,40 @@
             } @else {
               <p class="muted small">
                 <a routerLink="/login">{{ 'sala.loginToBid' | transloco }}</a>
+              </p>
+            }
+          </section>
+        }
+
+        @if (a.isDemo && status === 'live') {
+          <section class="registration-card" aria-labelledby="demo-bots-title">
+            <h2 id="demo-bots-title" class="bid-panel-title">
+              {{ 'sala.demoBots.title' | transloco }}
+            </h2>
+            @if (authService.isAuthenticated()) {
+              @if (demoBotsActive()) {
+                <p class="registered-note" role="status">
+                  {{ 'sala.demoBots.active' | transloco }}
+                </p>
+              } @else {
+                <p class="muted small">{{ 'sala.demoBots.hint' | transloco }}</p>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  [disabled]="demoBotsLoading()"
+                  (click)="onStartDemoBots()"
+                >
+                  {{
+                    (demoBotsLoading()
+                      ? 'sala.demoBots.activating'
+                      : 'sala.demoBots.activate'
+                    ) | transloco
+                  }}
+                </button>
+              }
+            } @else {
+              <p class="muted small">
+                <a routerLink="/login">{{ 'sala.demoBots.loginToActivate' | transloco }}</a>
               </p>
             }
           </section>

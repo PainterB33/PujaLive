@@ -1,0 +1,32 @@
+flowchart LR
+    subgraph Browser
+        SPA[Angular SPA<br/>SSE client · bid form]
+    end
+
+    subgraph Render["Render (single Docker container)"]
+        API[Fastify API<br/>REST · SSE · SPA static]
+        SW[StateSweeper<br/>1 s interval]
+        NT[AuctionNotices<br/>60 s interval]
+        BT[DemoBot runners<br/>on demand]
+    end
+
+    subgraph Neon["Neon PostgreSQL"]
+        DB[(users · sessions · auctions<br/>bids · payments ·<br/>registrations · email_verifications)]
+    end
+
+    subgraph External["External services (HTTPS only)"]
+        ST[Stripe Checkout + webhook]
+        BR[Brevo REST API]
+        CL[Cloudinary]
+    end
+
+    SPA -->|"REST + cookies"| API
+    SPA -->|"GET /api/auctions/:id/stream<br/>EventSource"| API
+    API --> DB
+    SW --> DB
+    NT --> DB
+    BT -->|"same PlaceBid path"| API
+    API -->|"checkout session"| ST
+    ST -->|"signed webhook"| API
+    API -->|"verification + notices"| BR
+    API -->|"photo upload"| CL

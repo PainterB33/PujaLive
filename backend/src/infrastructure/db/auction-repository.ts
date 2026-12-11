@@ -9,8 +9,8 @@ import type { PaymentStatus } from "../../domain/payment.js";
 import type { DbInstance } from "./client.js";
 import { auctions, bids, payments, users } from "./schema.js";
 
-const winnerUsers = alias(users, "winner_users");
-const leaderUsers = alias(users, "leader_users");
+export const winnerUsers = alias(users, "winner_users");
+export const leaderUsers = alias(users, "leader_users");
 
 /** Escape LIKE/ILIKE wildcards so user text is matched literally. */
 function escapeLike(value: string): string {
@@ -32,7 +32,7 @@ const auctionWithSeller = {
   sellerAlias: users.alias,
 };
 
-const auctionWithSellerAndWinner = {
+export const auctionWithSellerAndWinner = {
   ...auctionWithSeller,
   winnerAlias: winnerUsers.alias,
   leaderAlias: leaderUsers.alias,
@@ -41,7 +41,7 @@ const auctionWithSellerAndWinner = {
   paymentDueAt: payments.dueAt,
 };
 
-function toRecord(row: {
+export function toAuctionRecord(row: {
   auction: typeof auctions.$inferSelect;
   sellerAlias: string;
   winnerAlias?: string | null;
@@ -102,7 +102,7 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
         .leftJoin(payments, eq(payments.auctionId, auctions.id))
         .where(eq(auctions.id, id))
         .limit(1);
-      return rows[0] ? toRecord(rows[0]) : null;
+      return rows[0] ? toAuctionRecord(rows[0]) : null;
     },
 
     async update(id, values) {
@@ -141,7 +141,7 @@ export function createAuctionRepository(db: DbInstance): AuctionRepository {
       ]);
 
       return {
-        rows: rows.map(toRecord),
+        rows: rows.map(toAuctionRecord),
         total: totalRows[0]?.value ?? 0,
       };
     },
