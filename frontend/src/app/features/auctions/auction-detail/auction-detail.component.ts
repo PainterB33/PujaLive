@@ -49,6 +49,9 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   /** RF-011: whether the session user is subscribed to this auction. */
   protected readonly registered = signal(false);
   private readonly registering = signal(false);
+  /** RF-014: demo bidders were activated on this demo auction. */
+  protected readonly demoBotsActive = signal(false);
+  private readonly demoBotsLoading = signal(false);
 
   /** Skew-corrected "now" in epoch ms, refreshed every second (§5.3). */
   private readonly nowSignal = signal(Date.now());
@@ -278,6 +281,23 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.error.set(toApiError(err));
         this.registering.set(false);
+      },
+    });
+  }
+
+  /** RF-014: demo bidders can be started on live demo lots by any session. */
+  protected onStartDemoBots(): void {
+    const auction = this.auction();
+    if (!auction || this.demoBotsLoading() || this.demoBotsActive()) return;
+    this.demoBotsLoading.set(true);
+    this.auctionsService.startDemoBots(auction.id).subscribe({
+      next: () => {
+        this.demoBotsActive.set(true);
+        this.demoBotsLoading.set(false);
+      },
+      error: (err) => {
+        this.error.set(toApiError(err));
+        this.demoBotsLoading.set(false);
       },
     });
   }

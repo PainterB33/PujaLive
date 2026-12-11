@@ -137,7 +137,15 @@
     "historyEmpty": "No bids yet.",
     "historyBidder": "Bidder",
     "historyAmount": "Amount",
-    "historyTime": "Time"
+    "historyTime": "Time",
+    "demoBots": {
+      "title": "Demo bidders",
+      "hint": "Three automatic bidders will place the minimum bid every few seconds.",
+      "activate": "Start demo bidders",
+      "activating": "Starting…",
+      "active": "Demo bidders are active in this room.",
+      "loginToActivate": "Sign in to start the demo bidders"
+    }
   },
   "form": {
     "title": "Title",
@@ -210,7 +218,8 @@
     "PAYMENT_ALREADY_PAID": "This payment was already completed.",
     "INVALID_SIGNATURE": "The payment notification signature is invalid.",
     "AUCTION_NOT_SCHEDULED": "You can only register for scheduled lots.",
-    "EMAIL_TOKEN_INVALID": "The verification link is invalid or expired. Register again to get a new one."
+    "EMAIL_TOKEN_INVALID": "The verification link is invalid or expired. Register again to get a new one.",
+    "AUCTION_NOT_DEMO": "Demo bidders only work on demo auctions."
   },
   "verify": {
     "title": "Verify email",

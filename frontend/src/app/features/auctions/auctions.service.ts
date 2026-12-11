@@ -66,6 +66,14 @@ export class AuctionsService {
     return this.http.post<Auction>(this.runtimeConfig.buildUrl('/demo/auctions'), {});
   }
 
+  /** RF-014: start up to 3 demo bidders on a demo auction (session required). */
+  startDemoBots(id: string): Observable<{ bots: number }> {
+    return this.http.post<{ bots: number }>(
+      this.runtimeConfig.buildUrl(`/demo/auctions/${id}/bots`),
+      {},
+    );
+  }
+
   update(
     id: string,
     payload: AuctionFormPayload,

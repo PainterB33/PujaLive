@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { AuctionService } from "./application/auctions.js";
 import { AuthService } from "./application/auth.js";
 import { BidService } from "./application/bids.js";
+import { DemoBotService } from "./application/demo-bots.js";
 import { PaymentService } from "./application/payments.js";
 import type { AppLogger } from "./application/ports.js";
 import { RegistrationService } from "./application/registrations.js";
@@ -125,6 +126,16 @@ async function start(): Promise<void> {
   });
   const stopNotices = auctionNotices.start(60_000);
 
+  // RF-014: demo bidders ride the same PlaceBid path as humans.
+  const demoBots = new DemoBotService({
+    users: createUserRepository(db.db),
+    auctions: createAuctionRepository(db.db),
+    bids,
+    clock,
+    random: new CryptoRandomSource(),
+    logger: appLogger,
+  });
+
   const paymentGateway = createPaymentGateway(env, appLogger);
   const payments = new PaymentService({
     payments: createPaymentRepository(db.db),
@@ -147,6 +158,7 @@ async function start(): Promise<void> {
       fakeGateway: paymentGateway instanceof FakePaymentGateway ? paymentGateway : undefined,
     },
     registrations,
+    demoBots,
     sseHub: events,
   });
   logTarget.app = app;
@@ -158,6 +170,7 @@ async function start(): Promise<void> {
     app.log.info({ signal }, "Shutting down gracefully");
     stopSweeper();
     stopNotices();
+    demoBots.stopAll();
     try {
       await app.close();
       process.exit(0);

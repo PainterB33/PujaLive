@@ -236,6 +236,40 @@
           </section>
         }
 
+        @if (a.isDemo && status === 'live') {
+          <section class="registration-card" aria-labelledby="demo-bots-title">
+            <h2 id="demo-bots-title" class="bid-panel-title">
+              {{ 'sala.demoBots.title' | transloco }}
+            </h2>
+            @if (authService.isAuthenticated()) {
+              @if (demoBotsActive()) {
+                <p class="registered-note" role="status">
+                  {{ 'sala.demoBots.active' | transloco }}
+                </p>
+              } @else {
+                <p class="muted small">{{ 'sala.demoBots.hint' | transloco }}</p>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  [disabled]="demoBotsLoading()"
+                  (click)="onStartDemoBots()"
+                >
+                  {{
+                    (demoBotsLoading()
+                      ? 'sala.demoBots.activating'
+                      : 'sala.demoBots.activate'
+                    ) | transloco
+                  }}
+                </button>
+              }
+            } @else {
+              <p class="muted small">
+                <a routerLink="/login">{{ 'sala.demoBots.loginToActivate' | transloco }}</a>
+              </p>
+            }
+          </section>
+        }
+
         @if (canManage()) {
           <div class="lot-actions">
             @if (confirmCancel()) {

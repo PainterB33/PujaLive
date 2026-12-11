@@ -14,6 +14,7 @@ import {
 import type { AuctionService } from "../../application/auctions.js";
 import type { AuthService } from "../../application/auth.js";
 import type { BidService } from "../../application/bids.js";
+import type { DemoBotService } from "../../application/demo-bots.js";
 import type { PaymentService } from "../../application/payments.js";
 import type { RegistrationService } from "../../application/registrations.js";
 import type { EmailVerificationService } from "../../application/verification.js";
@@ -51,6 +52,8 @@ export interface AppDependencies {
   payments?: { service: PaymentService; fakeGateway?: FakePaymentGateway };
   /** Auction registrations (RF-011..RF-013); requires `auth` for session checks. */
   registrations?: RegistrationService;
+  /** RF-014 demo bidders; enables POST /api/demo/auctions/:id/bots. */
+  demoBots?: DemoBotService;
 }
 
 /** Compiled layout is `<app>/dist/infrastructure/http`; the SPA lives at `<app>/public`. */
@@ -143,6 +146,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       auctions: deps.auctions.service,
       photoStorage: deps.auctions.photoStorage,
       env,
+      demoBots: deps.demoBots,
     });
   }
 
