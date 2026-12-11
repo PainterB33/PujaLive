@@ -140,16 +140,42 @@ export class AuthService {
     );
   }
 
-  /** Demo login (§7): only when DEMO_MODE_ENABLED; demo accounts have no password. */
+  /**
+   * Demo login (§7): only when DEMO_MODE_ENABLED; demo accounts have no
+   * password. Self-heals: if no demo user exists yet (fresh or wiped DB),
+   * one is created on the fly so guest login never depends on the seed.
+   */
   async enterDemo(): Promise<AuthResult> {
     if (!this.deps.demoModeEnabled) {
       throw new AuthError(ERROR_CODES.DEMO_MODE_DISABLED, 403);
     }
-    const user = await this.deps.users.findDemoUser();
+    let user = await this.deps.users.findDemoUser();
     if (!user) {
-      throw new AuthError(ERROR_CODES.NOT_FOUND, 404);
+      user = await this.ensureDemoUser();
     }
     return this.startSession(user);
+  }
+
+  /**
+   * Creates the fallback demo account. Uses an email/alias base outside the
+   * seed's fixed set so a later `npm run seed` cannot collide with it.
+   */
+  private async ensureDemoUser(): Promise<AuthUserRecord> {
+    try {
+      return await this.createUserWithAlias({
+        name: "Demo Guest",
+        email: "demo-guest@pujalive.local",
+        passwordHash: null,
+        isDemo: true,
+      });
+    } catch (error) {
+      // Lost a creation race or the email is taken: reuse whoever won.
+      if ((error as { code?: string }).code === "23505") {
+        const existing = await this.deps.users.findDemoUser();
+        if (existing) return existing;
+      }
+      throw error;
+    }
   }
 
   private async createUserWithAlias(input: {
