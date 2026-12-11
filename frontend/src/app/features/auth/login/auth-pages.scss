@@ -39,3 +39,12 @@
 .auth-switch a {
   font-weight: 700;
 }
+
+.verify-ok {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-w) solid var(--won);
+  background: var(--surface);
+  color: var(--won);
+  font-weight: 700;
+}

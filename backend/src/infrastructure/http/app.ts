@@ -16,6 +16,7 @@ import type { AuthService } from "../../application/auth.js";
 import type { BidService } from "../../application/bids.js";
 import type { PaymentService } from "../../application/payments.js";
 import type { RegistrationService } from "../../application/registrations.js";
+import type { EmailVerificationService } from "../../application/verification.js";
 import { UseCaseError } from "../../application/errors.js";
 import type { PhotoStorage } from "../../application/ports.js";
 import type { EnvConfig } from "../../config/env.js";
@@ -42,6 +43,8 @@ export interface AppDependencies {
   spaRoot?: string;
   /** Auth use-case service; when provided, /api/auth/* routes are registered. */
   auth?: AuthService;
+  /** RF-013 email verification; requires `auth`. */
+  verification?: EmailVerificationService;
   /** Auction + bid use cases and photo storage; requires `auth` for session checks. */
   auctions?: { service: AuctionService; bids: BidService; photoStorage: PhotoStorage };
   /** Payment use case (§5.4); requires `auth` for the winner-only pay route. */
@@ -125,7 +128,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await registerRateLimit(app);
 
   if (deps.auth) {
-    registerAuthRoutes(app, { auth: deps.auth, env });
+    registerAuthRoutes(app, { auth: deps.auth, env, verification: deps.verification });
   }
 
   if (deps.auth && deps.auctions) {

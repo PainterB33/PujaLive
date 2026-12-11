@@ -16,6 +16,8 @@ export interface AuthUserRecord {
   email: string;
   passwordHash: string | null;
   isDemo: boolean;
+  /** Null until the owner opens the verification link (RN-11, RF-013). */
+  emailVerifiedAt?: Date | null;
 }
 
 /** Public user shape returned by auth endpoints (own account data). */

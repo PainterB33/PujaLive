@@ -6,11 +6,13 @@ import { AuctionListComponent } from './features/auctions/auction-list/auction-l
 import { MyAuctionsComponent } from './features/auctions/my-auctions/my-auctions.component';
 import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
+import { VerifyEmailComponent } from './features/auth/verify-email/verify-email.component';
 
 export const routes: Routes = [
   { path: '', component: AuctionListComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
+  { path: 'verify-email', component: VerifyEmailComponent },
   { path: 'me/auctions', component: MyAuctionsComponent, canActivate: [authGuard] },
   { path: 'auctions/new', component: AuctionFormComponent, canActivate: [authGuard] },
   { path: 'auctions/:id/edit', component: AuctionFormComponent, canActivate: [authGuard] },

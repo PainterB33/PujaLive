@@ -183,6 +183,23 @@ export const registrations = pgTable(
   ],
 );
 
+/**
+ * Email verification tokens (RF-013, §6): only the SHA-256 hash is stored.
+ * A user may hold several outstanding tokens; each is single-use.
+ */
+export const emailVerifications = pgTable(
+  "email_verifications",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("email_verifications_user_id_idx").on(table.userId)],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type SessionRow = typeof sessions.$inferSelect;
@@ -197,3 +214,5 @@ export type PaymentEventRow = typeof paymentEvents.$inferSelect;
 export type NewPaymentEventRow = typeof paymentEvents.$inferInsert;
 export type RegistrationRow = typeof registrations.$inferSelect;
 export type NewRegistrationRow = typeof registrations.$inferInsert;
+export type EmailVerificationRow = typeof emailVerifications.$inferSelect;
+export type NewEmailVerificationRow = typeof emailVerifications.$inferInsert;

@@ -209,7 +209,16 @@
     "PAYMENT_EXPIRED": "The payment window has expired.",
     "PAYMENT_ALREADY_PAID": "This payment was already completed.",
     "INVALID_SIGNATURE": "The payment notification signature is invalid.",
-    "AUCTION_NOT_SCHEDULED": "You can only register for scheduled lots."
+    "AUCTION_NOT_SCHEDULED": "You can only register for scheduled lots.",
+    "EMAIL_TOKEN_INVALID": "The verification link is invalid or expired. Register again to get a new one."
+  },
+  "verify": {
+    "title": "Verify email",
+    "checking": "Checking your link…",
+    "success": "Email verified!",
+    "successBody": "You can now receive notices for the auctions you register for.",
+    "error": "We couldn't verify the link.",
+    "goHome": "Go to PujaLive"
   },
   "notice": {
     "startsSoon": "\"{{title}}\" is about to start.",

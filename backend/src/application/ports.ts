@@ -119,6 +119,23 @@ export interface PaymentGateway {
 }
 
 /**
+ * EmailSender port (§3.2, RF-013): transactional email, best effort. The real
+ * adapter is Brevo over HTTPS; `console` is the local/test double. Callers
+ * must treat failures as non-fatal — email never blocks the product flow.
+ */
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  /** Plain-text body; `html` is optional richer content. */
+  text: string;
+  html?: string;
+}
+
+export interface EmailSender {
+  send(message: EmailMessage): Promise<void>;
+}
+
+/**
  * Minimal structured logger port (§5.6). The Fastify/pino logger satisfies
  * it; callers must only pass ids, codes and non-sensitive fields — never
  * passwords, tokens, cookies or e-mails (RNF-015).

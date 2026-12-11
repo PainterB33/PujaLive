@@ -209,7 +209,16 @@
     "PAYMENT_EXPIRED": "El plazo de pago expiró.",
     "PAYMENT_ALREADY_PAID": "Este pago ya fue realizado.",
     "INVALID_SIGNATURE": "La firma del aviso de pago no es válida.",
-    "AUCTION_NOT_SCHEDULED": "Solo puedes inscribirte a lotes programados."
+    "AUCTION_NOT_SCHEDULED": "Solo puedes inscribirte a lotes programados.",
+    "EMAIL_TOKEN_INVALID": "El enlace de verificación no es válido o ya venció. Regístrate de nuevo para recibir otro."
+  },
+  "verify": {
+    "title": "Verificar correo",
+    "checking": "Verificando tu enlace…",
+    "success": "¡Correo verificado!",
+    "successBody": "Ya puedes recibir los avisos de las subastas a las que te inscribas.",
+    "error": "No pudimos verificar el enlace.",
+    "goHome": "Ir a PujaLive"
   },
   "notice": {
     "startsSoon": "«{{title}}» está por empezar.",
