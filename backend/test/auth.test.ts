@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { AuthService } from "../src/application/auth.js";
 import { parseEnv, type EnvConfig } from "../src/config/env.js";
@@ -200,6 +201,22 @@ describe("Auth (RF-001, §5.6)", () => {
       headers: { cookie: sessionCookieOf(res) },
     });
     expect(me.statusCode).toBe(200);
+  });
+
+  it("creates a demo account on the fly when no demo user exists", async () => {
+    await conn.db.delete(users).where(eq(users.isDemo, true));
+
+    const res = await demoApp.inject({ method: "POST", url: "/api/auth/demo" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json<{ user: { isDemo: boolean; email: string } }>();
+    expect(body.user.isDemo).toBe(true);
+    expect(body.user.email).toBe("demo-guest@pujalive.local");
+
+    // A second guest login reuses the account instead of creating another.
+    const again = await demoApp.inject({ method: "POST", url: "/api/auth/demo" });
+    expect(again.statusCode).toBe(200);
+    const demoUsers = await conn.db.select().from(users).where(eq(users.isDemo, true));
+    expect(demoUsers).toHaveLength(1);
   });
 
   it("rate-limits credential endpoints per IP+email", async () => {
