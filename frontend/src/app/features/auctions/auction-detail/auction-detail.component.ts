@@ -48,10 +48,10 @@ export class AuctionDetailComponent implements OnInit, OnDestroy {
   protected readonly paymentNotice = signal<'success' | 'cancel' | null>(null);
   /** RF-011: whether the session user is subscribed to this auction. */
   protected readonly registered = signal(false);
-  private readonly registering = signal(false);
+  protected readonly registering = signal(false);
   /** RF-014: demo bidders were activated on this demo auction. */
   protected readonly demoBotsActive = signal(false);
-  private readonly demoBotsLoading = signal(false);
+  protected readonly demoBotsLoading = signal(false);
 
   /** Skew-corrected "now" in epoch ms, refreshed every second (§5.3). */
   private readonly nowSignal = signal(Date.now());
