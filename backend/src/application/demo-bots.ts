@@ -55,6 +55,8 @@ interface Runner {
   timer: ReturnType<typeof setInterval>;
   /** Round-robin cursor over the bot ids. */
   index: number;
+  /** Skips a tick while the previous one is still in flight. */
+  running: boolean;
 }
 
 export class DemoBotService {
@@ -78,15 +80,26 @@ export class DemoBotService {
       return { bots: DEMO_BOT_COUNT };
     }
     const botIds = await this.ensureBots();
+    // ensureBots awaits: a concurrent activate may have won meanwhile.
+    if (this.runners.has(auctionId)) {
+      return { bots: DEMO_BOT_COUNT };
+    }
     const runner: Runner = {
       index: 0,
+      running: false,
       timer: setInterval(() => {
-        void this.tick(auctionId, botIds, runner).catch((err: unknown) => {
-          this.deps.logger?.warn(
-            { event: "demo-bots.tick.error", auctionId, err },
-            "demo bot tick failed",
-          );
-        });
+        if (runner.running) return;
+        runner.running = true;
+        void this.tick(auctionId, botIds, runner)
+          .catch((err: unknown) => {
+            this.deps.logger?.warn(
+              { event: "demo-bots.tick.error", auctionId, err },
+              "demo bot tick failed",
+            );
+          })
+          .finally(() => {
+            runner.running = false;
+          });
       }, this.deps.tickMs ?? DEMO_BOT_TICK_MS),
     };
     runner.timer.unref?.();
