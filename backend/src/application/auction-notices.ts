@@ -94,7 +94,8 @@ export class AuctionNoticeService {
               event: "email.notice_failed",
               auctionId: notice.auctionId,
               userId: notice.userId,
-              error: err instanceof Error ? err.name : "unknown",
+              // Sender errors carry only a provider status — never PII (RNF-015).
+              error: err instanceof Error ? err.message : "unknown",
             },
             "auction notice email failed",
           );
