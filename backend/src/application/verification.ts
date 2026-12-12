@@ -73,7 +73,8 @@ export class EmailVerificationService {
         {
           event: "email.verification_failed",
           userId: user.id,
-          error: err instanceof Error ? err.name : "unknown",
+          // Sender errors carry only a provider status — never PII (RNF-015).
+          error: err instanceof Error ? err.message : "unknown",
         },
         "verification email failed",
       );

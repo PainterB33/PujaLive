@@ -33,7 +33,11 @@ export class BrevoEmailSender implements EmailSender {
     });
     if (!response.ok) {
       // Status only: the response body may echo request data — never log it.
-      throw new Error(`brevo send failed with status ${response.status}`);
+      const err = new Error(`brevo send failed: HTTP ${response.status}`) as Error & {
+        status?: number;
+      };
+      err.status = response.status;
+      throw err;
     }
   }
 }

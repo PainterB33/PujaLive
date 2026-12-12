@@ -192,6 +192,12 @@ jobs:
           mkdir -p backend/public
           cp -r frontend/dist/pujalive-frontend/browser/* backend/public/
 
+      - name: Remove broken third-party apt repo
+        # The runner image ships a Microsoft repo that 403s on Ubuntu resolute,
+        # which makes `playwright install --with-deps` fail during apt-get.
+        run: |
+          sudo rm -f $(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d/ 2>/dev/null) || true
+
       - name: Install e2e dependencies and browser
         working-directory: e2e
         run: |
